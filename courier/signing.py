@@ -1,25 +1,46 @@
+
 import hashlib
 import hmac
 
 
 def _sig(name, secret):
-    return hmac.new(secret.encode(), name.encode(), hashlib.sha256).hexdigest()[:24]
+    """Generate a secure signature for a booking name."""
+    return hmac.new(
+        secret.encode("utf-8"),
+        name.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:24]
 
 
 def make_token(name, secret):
-    return f"{name}.{_sig(name, secret)}"
+    """Create a signed tracking token for a booking."""
+    if not name:
+        raise ValueError("Booking name is required")
+
+    if not secret:
+        raise ValueError("Signing secret is required")
+
+    signature = _sig(name, secret)
+
+    return f"{name}.{signature}"
 
 
 def read_token(token, secret):
-    # returns the parcel name, or None if the token was tampered with
-    name, _, sig = (token or "").rpartition(".")
-    if not name or not hmac.compare_digest(sig, _sig(name, secret)):
+    """Verify a tracking token and return its booking name."""
+    if not token or not secret:
         return None
+
+    if not isinstance(token, str):
+        return None
+
+    name, separator, signature = token.rpartition(".")
+
+    if not separator or not name or not signature:
+        return None
+
+    expected_signature = _sig(name, secret)
+
+    if not hmac.compare_digest(signature, expected_signature):
+        return None
+
     return name
-
-
-def verify_webhook(body, signature, secret):
-    if not secret:
-        return False
-    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature or "")

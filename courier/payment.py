@@ -1,59 +1,136 @@
-import json
 
 import frappe
-import requests
 
 from courier.scan import add_event, get_secret
 from courier.signing import make_token
+from razorpay_frappe.razorpay_integration.doctype.razorpay_order.razorpay_order import RazorpayOrder
 
 
-def create_order(parcel):
-    # asking twice gives the same order back
-    if parcel.razorpay_order_id:
-        return parcel.razorpay_order_id
+def razorpay_key():
+    """Get Razorpay Key ID from Razorpay Settings."""
 
-    res = requests.post(
-        "https://api.razorpay.com/v1/orders",
-        auth=(frappe.conf.get("razorpay_key_id"), frappe.conf.get("razorpay_key_secret")),
-        json={
-            "amount": int(parcel.amount * 100),
-            "currency": "INR",
-            "receipt": parcel.name,
-        },
-        timeout=20,
+    return frappe.db.get_single_value(
+        "Razorpay Settings",
+        "key_id"
     )
-    res.raise_for_status()
-    order = res.json()
 
-    frappe.get_doc(
-        {
-            "doctype": "Integration Request",
-            "integration_request_service": "Razorpay",
-            "request_id": order["id"],
-            "reference_doctype": "Parcel",
-            "reference_docname": parcel.name,
-            "is_remote_request": 1,
-            "status": "Queued",
-            "data": json.dumps(order),
+
+def start_payment(booking):
+    """Create a Razorpay order or reuse an existing pending order."""
+
+    key_id = razorpay_key()
+
+    # Developer mode without Razorpay credentials.
+    if not key_id and frappe.conf.get("developer_mode"):
+        return {
+            "key_id": None,
+            "order_id": None,
         }
-    ).insert(ignore_permissions=True)
 
-    parcel.db_set("razorpay_order_id", order["id"])
-    return order["id"]
+    # Prevent creating another payment for an already-paid booking.
+    if booking.payment_status == "Paid":
+        return {
+            "key_id": key_id,
+            "order_id": booking.razorpay_order_id,
+        }
+
+    # Check whether a pending order already exists.
+    order_id = frappe.db.get_value(
+        "Razorpay Order",
+        {
+            "ref_dt": "Booking",
+            "ref_dn": booking.name,
+            "status": "Pending",
+        },
+        "order_id",
+    )
+
+    if order_id:
+        return {
+            "key_id": key_id,
+            "order_id": order_id,
+        }
+
+    # Create a new Razorpay payment order.
+    return RazorpayOrder.initiate(
+        booking.amount,
+        "INR",
+        {"booking": booking.name},
+        ref_dt="Booking",
+        ref_dn=booking.name,
+    )
 
 
-def mark_paid(order_id, payment_id):
-    name = frappe.db.get_value("Parcel", {"razorpay_order_id": order_id})
-    if not name:
+def on_order_update(doc, method=None):
+    """Handle Razorpay Order document updates."""
+
+    if doc.ref_dt != "Booking":
         return
 
-    parcel = frappe.get_doc("Parcel", name, for_update=True)
-    if parcel.payment_status == "Paid":
-        return  # razorpay sent the webhook again
+    if doc.status != "Paid":
+        return
 
-    parcel.db_set("payment_status", "Paid")
-    parcel.db_set("razorpay_payment_id", payment_id)
-    parcel.db_set("token", make_token(parcel.name, get_secret()))
-    add_event(parcel, "payment", "Booked & Paid")
+    mark_paid(doc)
 
-    frappe.db.set_value("Integration Request", {"request_id": order_id}, "status", "Completed")
+
+def mark_paid(order):
+    """Update booking after successful payment."""
+
+    # Validate the Razorpay order.
+    if order.ref_dt != "Booking":
+        frappe.throw("Invalid payment reference")
+
+    if order.status != "Paid":
+        frappe.throw("Payment is not successful")
+
+    if not order.ref_dn:
+        frappe.throw("Booking reference is missing")
+
+    # Check whether the booking exists.
+    if not frappe.db.exists("Booking", order.ref_dn):
+        frappe.throw("Booking not found")
+
+    # Lock booking during payment processing.
+    booking = frappe.get_doc(
+        "Booking",
+        order.ref_dn,
+        for_update=True,
+    )
+
+    # Prevent duplicate payment processing.
+    if booking.payment_status == "Paid":
+        return
+
+    # Generate barcode token.
+    token = make_token(
+        booking.name,
+        get_secret()
+    )
+
+    # Update payment information.
+    booking.db_set(
+        "payment_status",
+        "Paid"
+    )
+
+    booking.db_set(
+        "razorpay_order_id",
+        order.order_id
+    )
+
+    booking.db_set(
+        "razorpay_payment_id",
+        order.payment_id
+    )
+
+    booking.db_set(
+        "token",
+        token
+    )
+
+    # Create initial booking event.
+    add_event(
+        booking,
+        "payment",
+        "Booked & Paid"
+    )
