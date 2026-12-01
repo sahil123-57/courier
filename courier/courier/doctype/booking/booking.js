@@ -1,4 +1,4 @@
-frappe.ui.form.on("Parcel", {
+frappe.ui.form.on("Booking", {
 	refresh(frm) {
 		const status = frm.doc.status;
 

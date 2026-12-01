@@ -1,40 +1,40 @@
 # Courier
 
-A parcel booking and tracking app built on Frappe.
+A courier booking and tracking app built on Frappe.
 
-A customer books a parcel, pays, and prints a label with a QR code. Delivery agents
-scan the QR at every step until the parcel is delivered. A return is a second parcel
+A customer makes a booking, pays, and prints a label with a QR code. Delivery agents
+scan the QR at every step until the parcel is delivered. A return is a second booking
 that runs the same steps back. Ops manage hubs, agents and rates in Desk.
 
 Tested on Frappe 16.
 
 ## The main idea
 
-Nobody types in a parcel's status. It changes only when the parcel is scanned, and each
+Nobody types in a booking's status. It changes only when its parcel is scanned, and each
 scan can move it one legal step.
 
 - Every scan adds a row to the Scan Event log. Rows are never edited or deleted.
-- `Parcel.status` is a copy of the latest Scan Event. The log is the source of truth.
+- `Booking.status` is a copy of the latest Scan Event. The log is the source of truth.
 - The legal steps are one table in `courier/state_machine.py`.
-- The QR holds a signed token (parcel name plus an HMAC), so it cannot be guessed.
-- A scan locks the parcel row, so two scans of the same parcel cannot collide.
+- The QR holds a signed token (booking name plus an HMAC), so it cannot be guessed.
+- A scan locks the booking row, so two scans of the same booking cannot collide.
 - A repeated scan changes nothing. A wrong hub or a wrong order is refused with a reason.
-- A parcel cannot be picked up before it is paid.
+- A booking cannot be picked up before it is paid.
 
 ## Payment
 
-Payment goes through the `razorpay_frappe` app. When a Razorpay Order linked to a Parcel
-becomes Paid, the Parcel is marked paid, gets its token and its first event
+Payment goes through the `razorpay_frappe` app. When a Razorpay Order linked to a Booking
+becomes Paid, the Booking is marked paid, gets its token and its first event
 ("Booked & Paid"). A repeated confirmation does nothing, and starting a payment twice
 reuses the pending order. Payments are recorded in the Razorpay Order record of
 `razorpay_frappe`.
 
 ## Returns
 
-A return is a second Parcel linked to the first with `return_against`. The sender,
-recipient and hubs are swapped, so it starts at the hub where the first parcel was
-delivered and walks the same steps. The first parcel stays Delivered. A return is free,
-and a parcel can be returned once.
+A return is a second Booking linked to the first with `return_against`. The sender,
+recipient and hubs are swapped, so it starts at the hub where the first booking was
+delivered and walks the same steps. The first booking stays Delivered. A return is free,
+and a booking can be returned once.
 
 ## Data model
 
@@ -42,13 +42,13 @@ and a parcel can be returned once.
 erDiagram
     USER ||--o| DELIVERY_AGENT : "is"
     HUB ||--o{ DELIVERY_AGENT : "works at"
-    HUB ||--o{ PARCEL : "origin_hub"
-    HUB ||--o{ PARCEL : "destination_hub"
-    USER ||--o{ PARCEL : "owner"
-    PARCEL ||--o{ SCAN_EVENT : "has"
+    HUB ||--o{ BOOKING : "origin_hub"
+    HUB ||--o{ BOOKING : "destination_hub"
+    USER ||--o{ BOOKING : "owner"
+    BOOKING ||--o{ SCAN_EVENT : "has"
     HUB |o--o{ SCAN_EVENT : "hub"
     USER ||--o{ SCAN_EVENT : "scanned_by"
-    PARCEL |o--o| PARCEL : "return_against"
+    BOOKING |o--o| BOOKING : "return_against"
 
     HUB {
         string hub_name PK
@@ -71,7 +71,7 @@ erDiagram
         float base_price
         float price_per_kg
     }
-    PARCEL {
+    BOOKING {
         string name PK
         string owner FK
         string sender_name
@@ -93,7 +93,7 @@ erDiagram
     }
     SCAN_EVENT {
         string name PK
-        string parcel FK
+        string booking FK
         int seq
         string scan_type
         string status
@@ -105,7 +105,7 @@ erDiagram
     }
 ```
 
-The Parcel is the booking and also one physical trip. Shipping Rate is looked up by the
+A Booking is one order and also one physical trip. Shipping Rate is looked up by the
 two cities and the service level, so it has no link field. Customers and agents are
 normal Frappe users, told apart by their role.
 
@@ -116,15 +116,15 @@ normal Frappe users, told apart by their role.
 | `courier/state_machine.py` | The table of legal steps and `decide()` |
 | `courier/scan.py` | Handles a scan, returns, failed delivery, hold and resume |
 | `courier/signing.py` | Makes and checks the barcode token |
-| `courier/payment.py` | Starts a payment and marks a parcel paid |
+| `courier/payment.py` | Starts a payment and marks a booking paid |
 | `courier/pricing.py` | Price lookup and the hub for a city |
 | `courier/api.py` | The endpoints the web pages call |
 | `courier/notify.py` | Queues the email after each scan |
 | `courier/install.py` | Creates the roles on install |
 | `courier/hooks.py` | Wires the app into Frappe |
-| `courier/courier/doctype/` | Hub, Delivery Agent, Shipping Rate, Parcel, Scan Event |
+| `courier/courier/doctype/` | Hub, Delivery Agent, Shipping Rate, Booking, Scan Event |
 | `courier/www/scan.html`, `scan.py` | The agent scanner page |
-| `courier/courier/doctype/parcel/parcel.js` | The Exception menu in Desk |
+| `courier/courier/doctype/booking/booking.js` | The Exception menu in Desk |
 | `frontend/src/pages/Home.vue` | The customer app (book, track, label) |
 | `courier/tests/` | Unit and integration tests |
 
@@ -175,7 +175,7 @@ localhost. There is also a box to paste a token.
 
 ## Email
 
-Every scan queues an email to the parcel's owner. It needs an outgoing Email Account.
+Every scan queues an email to the booking's owner. It needs an outgoing Email Account.
 To try it locally, run a test mail server and add an outgoing Email Account for it:
 
     pip install aiosmtpd
@@ -201,8 +201,8 @@ unit tests can also be run alone:
   removed before real use.
 - The customer app runs on the Vite dev server. A production build has not been set up.
 - Email was only checked with a local test mail server.
-- A scan that arrives late, after the parcel has moved on, is refused as out of order.
-- Pickup and delivery scans have no location check, and parcels are not assigned to agents.
-- A refund in Razorpay does not change the parcel.
+- A scan that arrives late, after the booking has moved on, is refused as out of order.
+- Pickup and delivery scans have no location check, and bookings are not assigned to agents.
+- A refund in Razorpay does not change the booking.
 - There is no sign-up screen. Users are created in Desk.
 - Route optimisation is not built.

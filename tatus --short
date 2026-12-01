@@ -1,0 +1,17 @@
+ README.md                                          |  58 [32m++++++[m[31m-------[m
+ courier/api.py                                     |  66 [32m+++++++[m[31m--------[m
+ courier/courier/doctype/booking/booking.js         |   2 [32m+[m[31m-[m
+ courier/courier/doctype/booking/booking.json       |   6 [32m+[m[31m-[m
+ courier/courier/doctype/booking/booking.py         |   2 [32m+[m[31m-[m
+ courier/courier/doctype/scan_event/scan_event.json |   8 [32m+[m[31m-[m
+ courier/hooks.py                                   |   2 [32m+[m[31m-[m
+ courier/notify.py                                  |   6 [32m+[m[31m-[m
+ courier/payment.py                                 |  22 [32m++[m[31m---[m
+ courier/scan.py                                    |  68 [32m+++++++[m[31m--------[m
+ courier/state_machine.py                           | 109 [32m+++++++++++++++++++[m[31m-----[m
+ courier/tests/test_scan.py                         | 294 [32m++++++++++++++++++++++++++++++++[m[31m--------------------------------[m
+ courier/tests/test_state_machine.py                |  10 [32m+[m[31m--[m
+ courier/www/scan.html                              |   4 [32m+[m[31m-[m
+ frontend/src/pages/Home.vue                        |  46 [32m+++++[m[31m-----[m
+ pyproject.toml                                     |   2 [32m+[m[31m-[m
+ 16 files changed, 385 insertions(+), 320 deletions(-)

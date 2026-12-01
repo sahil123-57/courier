@@ -11,9 +11,9 @@ def on_scan_event(doc, method=None):
 
 def send_email(event):
     ev = frappe.get_doc("Scan Event", event)
-    owner = frappe.db.get_value("Parcel", ev.parcel, "owner")
+    owner = frappe.db.get_value("Booking", ev.booking, "owner")
     frappe.sendmail(
         recipients=[owner],
-        subject=f"Parcel {ev.parcel}: {ev.status}",
-        message=f"Your parcel {ev.parcel} is now: {ev.status}",
+        subject=f"Booking {ev.booking}: {ev.status}",
+        message=f"Your booking {ev.booking} is now: {ev.status}",
     )
