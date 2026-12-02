@@ -8,11 +8,11 @@ def login_required():
         frappe.throw("Please login", frappe.PermissionError)
 
 
-def my_parcel(name):
-    parcel = frappe.get_doc("Parcel", name)
-    if parcel.owner != frappe.session.user:
-        frappe.throw("Not your parcel", frappe.PermissionError)
-    return parcel
+def my_booking(name):
+    booking = frappe.get_doc("Booking", name)
+    if booking.owner != frappe.session.user:
+        frappe.throw("Not your booking", frappe.PermissionError)
+    return booking
 
 
 @frappe.whitelist()
@@ -22,20 +22,20 @@ def get_quote(origin_city, destination_city, service_level, weight_kg):
 
 
 @frappe.whitelist()
-def book_parcel(data):
+def create_booking(data):
     login_required()
     data = frappe.parse_json(data)
 
     key = f"{frappe.session.user}:{data.get('booking_key')}"
-    name = frappe.db.get_value("Parcel", {"booking_key": key})
+    name = frappe.db.get_value("Booking", {"booking_key": key})
 
     if name:
-        parcel = frappe.get_doc("Parcel", name)
+        booking = frappe.get_doc("Booking", name)
     else:
         weight = float(data.get("weight_kg"))
-        parcel = frappe.get_doc(
+        booking = frappe.get_doc(
             {
-                "doctype": "Parcel",
+                "doctype": "Booking",
                 "booking_key": key,
                 "sender_name": data.get("sender_name"),
                 "sender_phone": data.get("sender_phone"),
@@ -55,20 +55,20 @@ def book_parcel(data):
             }
         ).insert(ignore_permissions=True)
 
-    pay = payment.start_payment(parcel)
+    pay = payment.start_payment(booking)
     return {
-        "parcel": parcel.name,
-        "amount": parcel.amount,
+        "booking": booking.name,
+        "amount": booking.amount,
         "order_id": pay["order_id"],
         "key_id": pay["key_id"],
     }
 
 
 @frappe.whitelist()
-def my_parcels():
+def my_bookings():
     login_required()
     return frappe.get_all(
-        "Parcel",
+        "Booking",
         filters={"owner": frappe.session.user},
         fields=["name", "recipient_name", "destination_city", "status", "payment_status", "is_return", "creation"],
         order_by="creation desc",
@@ -76,29 +76,29 @@ def my_parcels():
 
 
 @frappe.whitelist()
-def track_parcel(name):
-    parcel = my_parcel(name)
+def track_booking(name):
+    booking = my_booking(name)
     events = frappe.get_all(
         "Scan Event",
-        filters={"parcel": name},
+        filters={"booking": name},
         fields=["status", "hub", "creation"],
         order_by="seq asc",
     )
-    return {"parcel": parcel.name, "status": scan.current_status(name), "events": events}
+    return {"booking": booking.name, "status": scan.current_status(name), "events": events}
 
 
 @frappe.whitelist()
 def get_label(name):
-    parcel = my_parcel(name)
-    if parcel.payment_status == "Unpaid":
+    booking = my_booking(name)
+    if booking.payment_status == "Unpaid":
         frappe.throw("Label is available after payment")
     return {
-        "parcel": parcel.name,
-        "token": parcel.token,
-        "sender": [parcel.sender_name, parcel.sender_phone, parcel.sender_address, parcel.origin_city],
-        "recipient": [parcel.recipient_name, parcel.recipient_phone, parcel.recipient_address, parcel.destination_city],
-        "weight_kg": parcel.weight_kg,
-        "service_level": parcel.service_level,
+        "booking": booking.name,
+        "token": booking.token,
+        "sender": [booking.sender_name, booking.sender_phone, booking.sender_address, booking.origin_city],
+        "recipient": [booking.recipient_name, booking.recipient_phone, booking.recipient_address, booking.destination_city],
+        "weight_kg": booking.weight_kg,
+        "service_level": booking.service_level,
     }
 
 
@@ -109,7 +109,7 @@ def raise_return(name):
 
 
 @frappe.whitelist()
-def scan_parcel(token, scan_type, proof=None):
+def scan_booking(token, scan_type, proof=None):
     if "Delivery Agent" not in frappe.get_roles():
         frappe.throw("Only delivery agents can scan", frappe.PermissionError)
 
@@ -135,17 +135,17 @@ def ops_action(name, action, reason=""):
 def dev_simulate_payment(name):
     if not frappe.conf.get("developer_mode"):
         frappe.throw("Only available in developer mode")
-    parcel = my_parcel(name)
-    if parcel.payment_status == "Paid":
+    booking = my_booking(name)
+    if booking.payment_status == "Paid":
         return "ok"
     order = frappe.get_doc(
         doctype="Razorpay Order",
         order_id="order_sim_" + frappe.generate_hash(length=10),
-        amount=parcel.amount,
+        amount=booking.amount,
         currency="INR",
         status="Pending",
-        ref_dt="Parcel",
-        ref_dn=parcel.name,
+        ref_dt="Booking",
+        ref_dn=booking.name,
         meta_data="{}",
     ).insert(ignore_permissions=True)
     order.status = "Paid"

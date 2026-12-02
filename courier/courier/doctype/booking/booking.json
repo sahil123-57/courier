@@ -1,6 +1,6 @@
 {
  "actions": [],
- "autoname": "format:PCL-{#####}",
+ "autoname": "format:BKG-{#####}",
  "creation": "2026-11-16 10:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -102,7 +102,7 @@
   {
    "fieldname": "return_against",
    "fieldtype": "Link",
-   "options": "Parcel",
+   "options": "Booking",
    "label": "Return Against",
    "read_only": 1
   },
@@ -169,7 +169,7 @@
  "modified": "2026-11-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Courier",
- "name": "Parcel",
+ "name": "Booking",
  "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [

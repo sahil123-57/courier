@@ -37,7 +37,7 @@ class TestTransitions(unittest.TestCase):
         with self.assertRaises(ScanError):
             scan("Forward", "Delivered", "pickup")
 
-    def test_unpaid_parcel_has_no_legal_scan(self):
+    def test_unpaid_booking_has_no_legal_scan(self):
         with self.assertRaises(ScanError):
             scan("Forward", "Unpaid", "pickup")
 
@@ -83,12 +83,12 @@ class TestReturnMirror(unittest.TestCase):
 
 class TestTokens(unittest.TestCase):
     def test_good_token(self):
-        t = make_token("PCL-00001", "secret")
-        self.assertEqual(read_token(t, "secret"), "PCL-00001")
+        t = make_token("BKG-00001", "secret")
+        self.assertEqual(read_token(t, "secret"), "BKG-00001")
 
     def test_forged_token(self):
-        self.assertIsNone(read_token("PCL-00001.abcdef", "secret"))
-        self.assertIsNone(read_token(make_token("PCL-00001", "secret"), "other"))
+        self.assertIsNone(read_token("BKG-00001.abcdef", "secret"))
+        self.assertIsNone(read_token(make_token("BKG-00001", "secret"), "other"))
         self.assertIsNone(read_token("", "secret"))
 
 

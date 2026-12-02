@@ -3,7 +3,7 @@ class ScanError(Exception):
 
 
 # each row is: status now, scan type, status after, hub the scan must happen at
-# "origin" and "destination" are the parcel's own hubs, None means no hub check
+# "origin" and "destination" are the booking's own hubs, None means no hub check
 FORWARD = [
     ("Booked & Paid", "pickup", "Picked Up", None),
     ("Picked Up", "hub_in", "In at Origin Hub", "origin"),
@@ -13,7 +13,7 @@ FORWARD = [
     ("Out for Delivery", "deliver", "Delivered", None),
 ]
 
-# a return is a separate parcel with the hubs swapped, so it walks the same steps
+# a return is a separate booking with the hubs swapped, so it walks the same steps
 RETURN = [
     ("Return Requested", "pickup", "Return Picked Up", None),
     ("Return Picked Up", "hub_in", "Return In at Pickup Hub", "origin"),
@@ -62,4 +62,4 @@ def decide(direction, status, scan_type, hub, origin_hub, destination_hub):
 
         return "apply", status_after
 
-    raise ScanError(f"No scan is allowed while the parcel is '{status}'")
+    raise ScanError(f"No scan is allowed while the booking is '{status}'")

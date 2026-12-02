@@ -2,7 +2,7 @@ import frappe
 from frappe.model.document import Document
 
 
-class Parcel(Document):
+class Booking(Document):
 	def before_insert(self):
 		if not self.booking_key:
 			self.booking_key = frappe.generate_hash(length=12)

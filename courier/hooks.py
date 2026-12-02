@@ -1,7 +1,7 @@
 app_name = "courier"
 app_title = "Courier"
 app_publisher = "Sahil"
-app_description = "Parcel booking, scanning and tracking"
+app_description = "Courier booking, scanning and tracking"
 app_email = "sahil@example.com"
 app_license = "MIT"
 

@@ -16,10 +16,10 @@ def get_secret():
     return secret
 
 
-def current_status(parcel_name):
+def current_status(booking_name):
     last = frappe.get_all(
         "Scan Event",
-        filters={"parcel": parcel_name},
+        filters={"booking": booking_name},
         fields=["status"],
         order_by="seq desc",
         limit=1,
@@ -27,16 +27,16 @@ def current_status(parcel_name):
     return last[0].status if last else "Unpaid"
 
 
-def add_event(parcel, scan_type, status, hub=None, proof=None, note=None, unique=False):
-    seq = frappe.db.count("Scan Event", {"parcel": parcel.name}) + 1
-    key = f"{parcel.name}:{status}"
+def add_event(booking, scan_type, status, hub=None, proof=None, note=None, unique=False):
+    seq = frappe.db.count("Scan Event", {"booking": booking.name}) + 1
+    key = f"{booking.name}:{status}"
     if unique:
         key = f"{key}:{seq}"
 
     frappe.get_doc(
         {
             "doctype": "Scan Event",
-            "parcel": parcel.name,
+            "booking": booking.name,
             "seq": seq,
             "scan_type": scan_type,
             "status": status,
@@ -47,54 +47,54 @@ def add_event(parcel, scan_type, status, hub=None, proof=None, note=None, unique
             "scan_key": key,
         }
     ).insert(ignore_permissions=True)
-    parcel.db_set("status", status)
+    booking.db_set("status", status)
 
 
 def process_scan(token, scan_type, hub=None, proof=None):
     name = read_token(token, get_secret())
-    if not name or not frappe.db.exists("Parcel", name):
+    if not name or not frappe.db.exists("Booking", name):
         frappe.throw("Invalid barcode")
 
-    parcel = frappe.get_doc("Parcel", name, for_update=True)
+    booking = frappe.get_doc("Booking", name, for_update=True)
 
-    if scan_type == "pickup" and not parcel.is_return and parcel.payment_status != "Paid":
-        frappe.throw("Payment is not confirmed for this parcel")
+    if scan_type == "pickup" and not booking.is_return and booking.payment_status != "Paid":
+        frappe.throw("Payment is not confirmed for this booking")
 
-    direction = "Return" if parcel.is_return else "Forward"
-    status = current_status(parcel.name)
+    direction = "Return" if booking.is_return else "Forward"
+    status = current_status(booking.name)
     try:
         action, new_status = state_machine.decide(
             direction,
             status,
             scan_type,
             hub,
-            parcel.origin_hub,
-            parcel.destination_hub,
+            booking.origin_hub,
+            booking.destination_hub,
         )
     except ScanError as e:
         frappe.throw(str(e))
 
     if action == "duplicate":
-        return {"parcel": parcel.name, "status": status, "duplicate": True}
+        return {"booking": booking.name, "status": status, "duplicate": True}
 
-    add_event(parcel, scan_type, new_status, hub=hub, proof=proof if scan_type == "deliver" else None)
-    return {"parcel": parcel.name, "status": new_status, "duplicate": False}
+    add_event(booking, scan_type, new_status, hub=hub, proof=proof if scan_type == "deliver" else None)
+    return {"booking": booking.name, "status": new_status, "duplicate": False}
 
 
-def start_return(parcel_name, user):
-    original = frappe.get_doc("Parcel", parcel_name, for_update=True)
+def start_return(booking_name, user):
+    original = frappe.get_doc("Booking", booking_name, for_update=True)
     if original.owner != user:
-        frappe.throw("Not your parcel", frappe.PermissionError)
+        frappe.throw("Not your booking", frappe.PermissionError)
     if original.is_return:
         frappe.throw("A return cannot be returned")
     if current_status(original.name) != "Delivered":
-        frappe.throw("Only a delivered parcel can be returned")
-    if frappe.db.exists("Parcel", {"return_against": original.name}):
-        frappe.throw("A return was already raised for this parcel")
+        frappe.throw("Only a delivered booking can be returned")
+    if frappe.db.exists("Booking", {"return_against": original.name}):
+        frappe.throw("A return was already raised for this booking")
 
     ret = frappe.get_doc(
         {
-            "doctype": "Parcel",
+            "doctype": "Booking",
             "is_return": 1,
             "return_against": original.name,
             "booking_key": f"return:{original.name}",
@@ -115,16 +115,16 @@ def start_return(parcel_name, user):
         }
     ).insert(ignore_permissions=True)
 
-    frappe.db.set_value("Parcel", ret.name, "owner", original.owner)
+    frappe.db.set_value("Booking", ret.name, "owner", original.owner)
     ret.db_set("token", make_token(ret.name, get_secret()))
     add_event(ret, "return_request", "Return Requested")
     return ret.name
 
 
-def status_before_last(parcel_name):
+def status_before_last(booking_name):
     last_two = frappe.get_all(
         "Scan Event",
-        filters={"parcel": parcel_name},
+        filters={"booking": booking_name},
         fields=["status"],
         order_by="seq desc",
         limit=2,
@@ -132,17 +132,17 @@ def status_before_last(parcel_name):
     return last_two[1].status
 
 
-def ops_action(parcel_name, action, reason=""):
-    parcel = frappe.get_doc("Parcel", parcel_name, for_update=True)
-    status = current_status(parcel.name)
+def ops_action(booking_name, action, reason=""):
+    booking = frappe.get_doc("Booking", booking_name, for_update=True)
+    status = current_status(booking.name)
 
     if action == "fail_delivery" and status in FAILABLE:
         new_status = "Delivery Failed"
     elif action == "hold" and status in HOLDABLE:
         new_status = "On Hold"
     elif action == "resume" and status in ("Delivery Failed", "On Hold"):
-        new_status = status_before_last(parcel.name)
+        new_status = status_before_last(booking.name)
     else:
-        frappe.throw(f"Cannot do '{action}' while the parcel is '{status}'")
+        frappe.throw(f"Cannot do '{action}' while the booking is '{status}'")
 
-    add_event(parcel, action, new_status, note=reason, unique=True)
+    add_event(booking, action, new_status, note=reason, unique=True)
