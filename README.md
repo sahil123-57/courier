@@ -3,14 +3,14 @@
 A courier booking and tracking app built on Frappe.
 
 A customer makes a booking, pays, and prints a label with a QR code. Delivery agents
-scan the QR at every step until the parcel is delivered. A return is a second booking
+scan the QR at every step until the booking is delivered. A return is a second booking
 that runs the same steps back. Ops manage hubs, agents and rates in Desk.
 
 Tested on Frappe 16.
 
 ## The main idea
 
-Nobody types in a booking's status. It changes only when its parcel is scanned, and each
+Nobody types in a booking's status. It changes only when its booking is scanned, and each
 scan can move it one legal step.
 
 - Every scan adds a row to the Scan Event log. Rows are never edited or deleted.

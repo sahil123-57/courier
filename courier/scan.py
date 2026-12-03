@@ -47,7 +47,9 @@ def add_event(booking, scan_type, status, hub=None, proof=None, note=None, uniqu
             "scan_key": key,
         }
     ).insert(ignore_permissions=True)
-    booking.db_set("status", status)
+    booking.status=status
+    booking.flags.allow_status_update=True
+    booking.save(ignore_permissions=True)
 
 
 def process_scan(token, scan_type, hub=None, proof=None):
@@ -116,7 +118,9 @@ def start_return(booking_name, user):
     ).insert(ignore_permissions=True)
 
     frappe.db.set_value("Booking", ret.name, "owner", original.owner)
-    ret.db_set("token", make_token(ret.name, get_secret()))
+    ret.reload()
+    ret.token=make_token(ret.name,get_secret())
+    ret.save(ignore_permissions=True)
     add_event(ret, "return_request", "Return Requested")
     return ret.name
 

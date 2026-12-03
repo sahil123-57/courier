@@ -92,7 +92,8 @@ class TestScans(BaseTestCase):
 
     def test_no_pickup_before_payment(self):
         booking = make_booking(paid=False)
-        booking.db_set("token", make_token(booking.name, "test-secret"))
+        booking.token=make_token(booking.name,"test-secret")
+        booking.save(ignore_permissions=True)
         self.assertRaises(frappe.ValidationError, do_scan, booking, "pickup")
 
         pay_booking(booking)
