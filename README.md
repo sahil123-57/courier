@@ -206,3 +206,20 @@ unit tests can also be run alone:
 - A refund in Razorpay does not change the booking.
 - There is no sign-up screen. Users are created in Desk.
 - Route optimisation is not built.
+
+## Project Demonstrations
+
+Watch the Courier Management System demonstrations below.
+
+### Quick Overview (1 Minute)
+
+A quick introduction to the application and its main features.
+
+[Watch Quick Overview on YouTube](https://youtu.be/6CbwqqmuoEs)
+
+### Complete Project Demonstration (8 Minutes)
+
+A detailed walkthrough of the customer application, parcel booking, pricing, delivery agent scanner, shipment tracking, and Courier Operations dashboard.
+
+[Watch Full Demonstration on YouTube](https://youtu.be/SpKwZ8__n_c)
+
