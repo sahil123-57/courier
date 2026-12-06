@@ -1,54 +1,73 @@
-# Courier
+# Courier Management System
 
-A parcel booking and tracking app built on Frappe.
+A courier booking, payment, tracking, and delivery management application built using **Frappe Framework v16**.
 
-A customer books a parcel, pays, and prints a label with a QR code. Delivery agents
-scan the QR at every step until the parcel is delivered. A return is a second parcel
-that runs the same steps back. Ops manage hubs, agents and rates in Desk.
+The application allows customers to book shipments, make payments, generate QR-code shipping labels, and track deliveries. Delivery agents scan parcels at different stages, while administrators manage hubs, agents, shipping rates, and courier operations.
 
-Tested on Frappe 16.
+## Project Demonstrations
 
-## The main idea
+Explore the application through these video demonstrations:
 
-Nobody types in a parcel's status. It changes only when the parcel is scanned, and each
-scan can move it one legal step.
+- **[Quick Overview – 1 Minute](https://youtu.be/6CbwqqmuoEs)**
+- **[Complete Project Demonstration – 8 Minutes](https://youtu.be/SpKwZ8__n_c)**
 
-- Every scan adds a row to the Scan Event log. Rows are never edited or deleted.
-- `Parcel.status` is a copy of the latest Scan Event. The log is the source of truth.
-- The legal steps are one table in `courier/state_machine.py`.
-- The QR holds a signed token (parcel name plus an HMAC), so it cannot be guessed.
-- A scan locks the parcel row, so two scans of the same parcel cannot collide.
-- A repeated scan changes nothing. A wrong hub or a wrong order is refused with a reason.
-- A parcel cannot be picked up before it is paid.
+## Key Features
 
-## Payment
+- **Parcel Booking:** Create shipments with sender, recipient, parcel, and location details.
+- **Dynamic Shipping Rates:** Calculate charges based on origin, destination, parcel weight, and service level.
+- **Online Payments:** Razorpay payment integration.
+- **QR Code Shipping Labels:** Generate labels with secure shipment tokens.
+- **Shipment Tracking:** Track parcel movement through different delivery stages.
+- **Delivery Agent Scanner:** Scan parcels during pickup, hub operations, and delivery.
+- **Return Management:** Create return bookings for delivered shipments.
+- **Operations Dashboard:** Monitor bookings, payments, revenue, and service statistics.
+- **Hub Management:** Manage hubs, delivery agents, and shipping operations.
+- **Email Notifications:** Send shipment updates following scan events.
 
-Payment goes through the `razorpay_frappe` app. When a Razorpay Order linked to a Parcel
-becomes Paid, the Parcel is marked paid, gets its token and its first event
-("Booked & Paid"). A repeated confirmation does nothing, and starting a payment twice
-reuses the pending order. Payments are recorded in the Razorpay Order record of
-`razorpay_frappe`.
+## Technology Stack
 
-## Returns
+| Component | Technology |
+|---|---|
+| Backend | Python |
+| Framework | Frappe Framework v16 |
+| Frontend | Vue 3 |
+| UI Components | Frappe UI |
+| Styling | Tailwind CSS |
+| Database | MariaDB |
+| Payment Gateway | Razorpay |
+| QR Scanning | HTML5 QR Code |
+| Version Control | Git and GitHub |
 
-A return is a second Parcel linked to the first with `return_against`. The sender,
-recipient and hubs are swapped, so it starts at the hub where the first parcel was
-delivered and walks the same steps. The first parcel stays Delivered. A return is free,
-and a parcel can be returned once.
+## Shipment Workflow
 
-## Data model
+The application follows a controlled shipment lifecycle.
+
+1. Customer creates a shipment booking.
+2. Shipping charges are calculated according to the configured route and service level.
+3. Customer completes the payment.
+4. A QR-code shipping label is generated.
+5. Delivery agent scans the parcel during pickup.
+6. Parcel moves through origin and destination hub operations.
+7. Delivery agent completes the delivery scan.
+8. Customer can track the shipment until it is delivered.
+
+The shipment status is controlled by a state machine. Each valid scan creates a Scan Event, maintaining a record of shipment movement.
+
+## Data Model
+
+The following Entity Relationship Diagram illustrates the core relationships between users, bookings, hubs, delivery agents, shipping rates, and scan events.
 
 ```mermaid
 erDiagram
     USER ||--o| DELIVERY_AGENT : "is"
     HUB ||--o{ DELIVERY_AGENT : "works at"
-    HUB ||--o{ PARCEL : "origin_hub"
-    HUB ||--o{ PARCEL : "destination_hub"
-    USER ||--o{ PARCEL : "owner"
-    PARCEL ||--o{ SCAN_EVENT : "has"
+    HUB ||--o{ BOOKING : "origin_hub"
+    HUB ||--o{ BOOKING : "destination_hub"
+    USER ||--o{ BOOKING : "owner"
+    BOOKING ||--o{ SCAN_EVENT : "has"
     HUB |o--o{ SCAN_EVENT : "hub"
     USER ||--o{ SCAN_EVENT : "scanned_by"
-    PARCEL |o--o| PARCEL : "return_against"
+    BOOKING |o--o| BOOKING : "return_against"
 
     HUB {
         string hub_name PK
@@ -56,6 +75,7 @@ erDiagram
         string address
         bool active
     }
+
     DELIVERY_AGENT {
         string name PK
         string user FK
@@ -63,6 +83,7 @@ erDiagram
         string phone
         bool active
     }
+
     SHIPPING_RATE {
         string name PK
         string origin_city
@@ -71,7 +92,8 @@ erDiagram
         float base_price
         float price_per_kg
     }
-    PARCEL {
+
+    BOOKING {
         string name PK
         string owner FK
         string sender_name
@@ -91,9 +113,10 @@ erDiagram
         string booking_key UK
         string token
     }
+
     SCAN_EVENT {
         string name PK
-        string parcel FK
+        string booking FK
         int seq
         string scan_type
         string status
@@ -105,104 +128,101 @@ erDiagram
     }
 ```
 
-The Parcel is the booking and also one physical trip. Shipping Rate is looked up by the
-two cities and the service level, so it has no link field. Customers and agents are
-normal Frappe users, told apart by their role.
+## Installation and Setup
 
-## Where things are
+### Prerequisites
 
-| Path | What it does |
+- Frappe Bench
+- Frappe Framework v16
+- Python
+- Node.js and npm
+- MariaDB
+- Razorpay Frappe integration
+
+### 1. Get the applications
+
+```bash
+bench get-app https://github.com/bwhtech/razorpay_frappe --branch main
+bench --site yoursite install-app razorpay_frappe
+
+bench get-app https://github.com/sahil123-57/courier --branch main
+bench --site yoursite install-app courier
+```
+
+### 2. Configure the courier secret
+
+Add a secure secret to `sites/yoursite/site_config.json`:
+
+```json
+{
+  "courier_secret": "your-long-random-secret"
+}
+```
+
+Keep this secret unchanged after generating shipment tokens.
+
+### 3. Configure Razorpay
+
+Open **Razorpay Settings** in Frappe Desk and configure the required Razorpay credentials.
+
+Configure the payment webhook endpoint:
+
+```text
+https://yoursite/razorpay-api/webhook-handler
+```
+
+### 4. Install frontend dependencies
+
+```bash
+cd apps/courier/frontend
+npm install
+npm run dev
+```
+
+Open the customer application at `/courier` on your configured Frappe site.
+
+## Admin Configuration
+
+Before processing shipments, configure the following:
+
+1. Create hubs for supported cities.
+2. Configure shipping rates for the required origin-destination routes and service levels.
+3. Create delivery agent users and assign the Delivery Agent role.
+4. Create Delivery Agent records and link them to their respective hubs.
+5. Create customer users with the Courier Customer role.
+
+## Application Access
+
+| Application | Access |
 |---|---|
-| `courier/state_machine.py` | The table of legal steps and `decide()` |
-| `courier/scan.py` | Handles a scan, returns, failed delivery, hold and resume |
-| `courier/signing.py` | Makes and checks the barcode token |
-| `courier/payment.py` | Starts a payment and marks a parcel paid |
-| `courier/pricing.py` | Price lookup and the hub for a city |
-| `courier/api.py` | The endpoints the web pages call |
-| `courier/notify.py` | Queues the email after each scan |
-| `courier/install.py` | Creates the roles on install |
-| `courier/hooks.py` | Wires the app into Frappe |
-| `courier/courier/doctype/` | Hub, Delivery Agent, Shipping Rate, Parcel, Scan Event |
-| `courier/www/scan.html`, `scan.py` | The agent scanner page |
-| `courier/courier/doctype/parcel/parcel.js` | The Exception menu in Desk |
-| `frontend/src/pages/Home.vue` | The customer app (book, track, label) |
-| `courier/tests/` | Unit and integration tests |
+| Customer Application | `/courier` |
+| Delivery Agent Scanner | `/scan` |
+| Courier Operations Dashboard | Frappe Desk – Courier Operations |
 
-`courier/www/courier.py` and the other files in `frontend/` come from the Frappe UI starter.
+The scanner requires a logged-in Delivery Agent account.
 
-## Setup
+## Testing
 
-Install the Razorpay app first, because this app needs it:
+Run the application tests using:
 
-    bench get-app https://github.com/bwhtech/razorpay_frappe --branch main
-    bench --site yoursite install-app razorpay_frappe
-    bench get-app https://github.com/sahil123-57/courier --branch main
-    bench --site yoursite install-app courier
+```bash
+bench --site yoursite run-tests --app courier
+```
 
-Add this to `sites/yoursite/site_config.json`. Changing it later makes every existing
-barcode invalid.
+The project includes 45 tests:
 
-    "courier_secret": "a-long-random-string"
+- 16 unit tests
+- 29 integration tests
 
-In Desk, open Razorpay Settings and enter the Key ID, Key Secret and webhook secret.
-Point the Razorpay webhook (`payment.captured`) to
-`https://yoursite/razorpay-api/webhook-handler`.
+To run the state machine unit tests separately:
 
-Installing creates three roles: Courier Manager (Desk access), Delivery Agent and
-Courier Customer.
+```bash
+python -m unittest courier.tests.test_state_machine
+```
 
-## Demo data
+## Repository
 
-1. Create a Hub for each city (one hub per city).
-2. Create a Shipping Rate for each pair of cities and service level.
-3. Create a user for each agent with the role Delivery Agent, then a Delivery Agent record
-   linking that user to a hub. Hub scans use the agent's own hub.
-4. Create customers as Website Users with the role Courier Customer.
+**GitHub:** [sahil123-57/courier](https://github.com/sahil123-57/courier)
 
-## Customer app
+**Default Branch:** `main`
 
-    cd frontend
-    npm install
-    npm run dev
-
-Open `http://yoursite:8080/courier`. For development only, run
-`bench --site yoursite set-config ignore_csrf 1`. Do not use that setting in production.
-
-## Scanner
-
-Agents open `/scan`. It needs the Delivery Agent role, and the camera needs HTTPS or
-localhost. There is also a box to paste a token.
-
-## Email
-
-Every scan queues an email to the parcel's owner. It needs an outgoing Email Account.
-To try it locally, run a test mail server and add an outgoing Email Account for it:
-
-    pip install aiosmtpd
-    python -m aiosmtpd -n -l localhost:1025
-
-Use SMTP server `localhost`, port `1025`, no TLS, no SSL, and tick Default Outgoing.
-
-## Tests
-
-    bench --site yoursite run-tests --app courier
-
-There are 45 tests: 16 unit tests that need no Frappe, and 29 integration tests. The
-unit tests can also be run alone:
-
-    python -m unittest courier.tests.test_state_machine
-
-## Not finished
-
-- The Razorpay checkout window has not been tried with test keys. The payment hook is
-  tested with Razorpay Order records created in the tests.
-- In developer mode with no Razorpay key, the customer app shows a Simulate payment button
-  (`dev_simulate_payment` in `courier/api.py`). It is for development only and must be
-  removed before real use.
-- The customer app runs on the Vite dev server. A production build has not been set up.
-- Email was only checked with a local test mail server.
-- A scan that arrives late, after the parcel has moved on, is refused as out of order.
-- Pickup and delivery scans have no location check, and parcels are not assigned to agents.
-- A refund in Razorpay does not change the parcel.
-- There is no sign-up screen. Users are created in Desk.
-- Route optimisation is not built.

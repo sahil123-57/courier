@@ -8,3 +8,5 @@ node_modules/
 *.bak
 .DS_Store
 *.log
+courier/public/frontend/
+courier/www/courier.html

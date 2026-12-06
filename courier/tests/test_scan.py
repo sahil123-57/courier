@@ -16,15 +16,15 @@ def make_hub(name, city):
     return name
 
 
-def pay_parcel(parcel, payment_id="pay_test"):
+def pay_booking(booking, payment_id="pay_test"):
     order = frappe.get_doc(
         doctype="Razorpay Order",
         order_id=frappe.generate_hash(length=10),
         amount=300,
         currency="INR",
         status="Pending",
-        ref_dt="Parcel",
-        ref_dn=parcel.name,
+        ref_dt="Booking",
+        ref_dn=booking.name,
         meta_data="{}",
     ).insert()
     order.status = "Paid"
@@ -33,10 +33,10 @@ def pay_parcel(parcel, payment_id="pay_test"):
     return order
 
 
-def make_parcel(paid=True):
-    parcel = frappe.get_doc(
+def make_booking(paid=True):
+    booking = frappe.get_doc(
         {
-            "doctype": "Parcel",
+            "doctype": "Booking",
             "sender_name": "Meena",
             "origin_city": "Delhi",
             "recipient_name": "Ravi",
@@ -48,22 +48,22 @@ def make_parcel(paid=True):
         }
     ).insert()
     if paid:
-        pay_parcel(parcel)
-        parcel.reload()
-    return parcel
+        pay_booking(booking)
+        booking.reload()
+    return booking
 
 
-def do_scan(parcel, scan_type, hub=None):
-    return process_scan(make_token(parcel.name, "test-secret"), scan_type, hub)
+def do_scan(booking, scan_type, hub=None):
+    return process_scan(make_token(booking.name, "test-secret"), scan_type, hub)
 
 
-def walk_forward(parcel):
-    do_scan(parcel, "pickup")
-    do_scan(parcel, "hub_in", "Delhi Hub")
-    do_scan(parcel, "hub_out", "Delhi Hub")
-    do_scan(parcel, "hub_in", "Pune Hub")
-    do_scan(parcel, "hub_out", "Pune Hub")
-    do_scan(parcel, "deliver")
+def walk_forward(booking):
+    do_scan(booking, "pickup")
+    do_scan(booking, "hub_in", "Delhi Hub")
+    do_scan(booking, "hub_out", "Delhi Hub")
+    do_scan(booking, "hub_in", "Pune Hub")
+    do_scan(booking, "hub_out", "Pune Hub")
+    do_scan(booking, "deliver")
 
 
 class TestScans(BaseTestCase):
@@ -71,62 +71,63 @@ class TestScans(BaseTestCase):
         frappe.conf.courier_secret = "test-secret"
 
     def test_full_forward_flow(self):
-        parcel = make_parcel()
-        walk_forward(parcel)
-        self.assertEqual(current_status(parcel.name), "Delivered")
-        events = frappe.get_all("Scan Event", {"parcel": parcel.name})
+        booking = make_booking()
+        walk_forward(booking)
+        self.assertEqual(current_status(booking.name), "Delivered")
+        events = frappe.get_all("Scan Event", {"booking": booking.name})
         self.assertEqual(len(events), 7)
 
     def test_wrong_hub_rejected(self):
-        parcel = make_parcel()
-        do_scan(parcel, "pickup")
-        self.assertRaises(frappe.ValidationError, do_scan, parcel, "hub_in", "Pune Hub")
+        booking = make_booking()
+        do_scan(booking, "pickup")
+        self.assertRaises(frappe.ValidationError, do_scan, booking, "hub_in", "Pune Hub")
 
     def test_double_scan_makes_one_event(self):
-        parcel = make_parcel()
-        do_scan(parcel, "pickup")
-        again = do_scan(parcel, "pickup")
+        booking = make_booking()
+        do_scan(booking, "pickup")
+        again = do_scan(booking, "pickup")
         self.assertTrue(again["duplicate"])
-        count = frappe.db.count("Scan Event", {"parcel": parcel.name, "status": "Picked Up"})
+        count = frappe.db.count("Scan Event", {"booking": booking.name, "status": "Picked Up"})
         self.assertEqual(count, 1)
 
     def test_no_pickup_before_payment(self):
-        parcel = make_parcel(paid=False)
-        parcel.db_set("token", make_token(parcel.name, "test-secret"))
-        self.assertRaises(frappe.ValidationError, do_scan, parcel, "pickup")
+        booking = make_booking(paid=False)
+        booking.token=make_token(booking.name,"test-secret")
+        booking.save(ignore_permissions=True)
+        self.assertRaises(frappe.ValidationError, do_scan, booking, "pickup")
 
-        pay_parcel(parcel)
-        do_scan(parcel, "pickup")
-        self.assertEqual(current_status(parcel.name), "Picked Up")
+        pay_booking(booking)
+        do_scan(booking, "pickup")
+        self.assertEqual(current_status(booking.name), "Picked Up")
     def test_repeated_payment_confirmation_does_not_pay_twice(self):
-        parcel = make_parcel(paid=False)
-        order = pay_parcel(parcel)
+        booking = make_booking(paid=False)
+        order = pay_booking(booking)
         order.save()
         order.save()
-        count = frappe.db.count("Scan Event", {"parcel": parcel.name, "status": "Booked & Paid"})
+        count = frappe.db.count("Scan Event", {"booking": booking.name, "status": "Booked & Paid"})
         self.assertEqual(count, 1)
     def test_status_cannot_be_edited(self):
-        parcel = make_parcel()
-        parcel.status = "Delivered"
-        self.assertRaises(frappe.ValidationError, parcel.save)
+        booking = make_booking()
+        booking.status = "Delivered"
+        self.assertRaises(frappe.ValidationError, booking.save)
 
     def test_scan_events_cannot_be_deleted(self):
-        parcel = make_parcel()
-        event = frappe.get_all("Scan Event", {"parcel": parcel.name}, pluck="name")[0]
+        booking = make_booking()
+        event = frappe.get_all("Scan Event", {"booking": booking.name}, pluck="name")[0]
         self.assertRaises(frappe.ValidationError, frappe.delete_doc, "Scan Event", event, force=True)
 
-    def test_return_is_a_second_parcel_with_swapped_hubs(self):
-        parcel = make_parcel()
-        walk_forward(parcel)
-        ret = frappe.get_doc("Parcel", start_return(parcel.name, parcel.owner))
+    def test_return_is_a_second_booking_with_swapped_hubs(self):
+        booking = make_booking()
+        walk_forward(booking)
+        ret = frappe.get_doc("Booking", start_return(booking.name, booking.owner))
 
         self.assertTrue(ret.is_return)
-        self.assertEqual(ret.return_against, parcel.name)
+        self.assertEqual(ret.return_against, booking.name)
         self.assertEqual(ret.origin_hub, "Pune Hub")
         self.assertEqual(ret.destination_hub, "Delhi Hub")
-        self.assertEqual(ret.sender_name, parcel.recipient_name)
-        self.assertEqual(ret.recipient_name, parcel.sender_name)
-        self.assertEqual(current_status(parcel.name), "Delivered")
+        self.assertEqual(ret.sender_name, booking.recipient_name)
+        self.assertEqual(ret.recipient_name, booking.sender_name)
+        self.assertEqual(current_status(booking.name), "Delivered")
 
         def ret_scan(scan_type, hub=None):
             return process_scan(ret.token, scan_type, hub)
@@ -139,67 +140,67 @@ class TestScans(BaseTestCase):
         ret_scan("hub_out", "Delhi Hub")
         ret_scan("deliver")
         self.assertEqual(current_status(ret.name), "Returned")
-        self.assertEqual(current_status(parcel.name), "Delivered")
+        self.assertEqual(current_status(booking.name), "Delivered")
 
-    def test_a_parcel_can_only_be_returned_once(self):
-        parcel = make_parcel()
-        walk_forward(parcel)
-        start_return(parcel.name, parcel.owner)
-        self.assertRaises(frappe.ValidationError, start_return, parcel.name, parcel.owner)
+    def test_a_booking_can_only_be_returned_once(self):
+        booking = make_booking()
+        walk_forward(booking)
+        start_return(booking.name, booking.owner)
+        self.assertRaises(frappe.ValidationError, start_return, booking.name, booking.owner)
 
     def test_a_return_cannot_be_returned(self):
-        parcel = make_parcel()
-        walk_forward(parcel)
-        ret_name = start_return(parcel.name, parcel.owner)
-        self.assertRaises(frappe.ValidationError, start_return, ret_name, parcel.owner)
+        booking = make_booking()
+        walk_forward(booking)
+        ret_name = start_return(booking.name, booking.owner)
+        self.assertRaises(frappe.ValidationError, start_return, ret_name, booking.owner)
 
     def test_cannot_return_before_delivery(self):
-        parcel = make_parcel()
-        self.assertRaises(frappe.ValidationError, start_return, parcel.name, parcel.owner)
+        booking = make_booking()
+        self.assertRaises(frappe.ValidationError, start_return, booking.name, booking.owner)
 class TestExceptions(BaseTestCase):
     def setUp(self):
         frappe.conf.courier_secret = "test-secret"
 
-    def out_for_delivery_parcel(self):
-        parcel = make_parcel()
-        do_scan(parcel, "pickup")
-        do_scan(parcel, "hub_in", "Delhi Hub")
-        do_scan(parcel, "hub_out", "Delhi Hub")
-        do_scan(parcel, "hub_in", "Pune Hub")
-        do_scan(parcel, "hub_out", "Pune Hub")
-        return parcel
+    def out_for_delivery_booking(self):
+        booking = make_booking()
+        do_scan(booking, "pickup")
+        do_scan(booking, "hub_in", "Delhi Hub")
+        do_scan(booking, "hub_out", "Delhi Hub")
+        do_scan(booking, "hub_in", "Pune Hub")
+        do_scan(booking, "hub_out", "Pune Hub")
+        return booking
 
     def test_failed_delivery_blocks_scan_until_resumed(self):
-        parcel = self.out_for_delivery_parcel()
-        scan.ops_action(parcel.name, "fail_delivery", "Nobody home")
-        self.assertEqual(current_status(parcel.name), "Delivery Failed")
-        self.assertRaises(frappe.ValidationError, do_scan, parcel, "deliver")
+        booking = self.out_for_delivery_booking()
+        scan.ops_action(booking.name, "fail_delivery", "Nobody home")
+        self.assertEqual(current_status(booking.name), "Delivery Failed")
+        self.assertRaises(frappe.ValidationError, do_scan, booking, "deliver")
 
-        scan.ops_action(parcel.name, "resume")
-        self.assertEqual(current_status(parcel.name), "Out for Delivery")
-        do_scan(parcel, "deliver")
-        self.assertEqual(current_status(parcel.name), "Delivered")
+        scan.ops_action(booking.name, "resume")
+        self.assertEqual(current_status(booking.name), "Out for Delivery")
+        do_scan(booking, "deliver")
+        self.assertEqual(current_status(booking.name), "Delivered")
 
     def test_can_fail_twice(self):
-        parcel = self.out_for_delivery_parcel()
+        booking = self.out_for_delivery_booking()
         for _ in range(2):
-            scan.ops_action(parcel.name, "fail_delivery", "Not available")
-            scan.ops_action(parcel.name, "resume")
-        self.assertEqual(current_status(parcel.name), "Out for Delivery")
+            scan.ops_action(booking.name, "fail_delivery", "Not available")
+            scan.ops_action(booking.name, "resume")
+        self.assertEqual(current_status(booking.name), "Out for Delivery")
 
     def test_hold_and_resume_at_hub(self):
-        parcel = make_parcel()
-        do_scan(parcel, "pickup")
-        do_scan(parcel, "hub_in", "Delhi Hub")
-        scan.ops_action(parcel.name, "hold", "Damaged packaging")
-        self.assertRaises(frappe.ValidationError, do_scan, parcel, "hub_out", "Delhi Hub")
-        scan.ops_action(parcel.name, "resume")
-        do_scan(parcel, "hub_out", "Delhi Hub")
-        self.assertEqual(current_status(parcel.name), "In Transit")
+        booking = make_booking()
+        do_scan(booking, "pickup")
+        do_scan(booking, "hub_in", "Delhi Hub")
+        scan.ops_action(booking.name, "hold", "Damaged packaging")
+        self.assertRaises(frappe.ValidationError, do_scan, booking, "hub_out", "Delhi Hub")
+        scan.ops_action(booking.name, "resume")
+        do_scan(booking, "hub_out", "Delhi Hub")
+        self.assertEqual(current_status(booking.name), "In Transit")
 
-    def test_cannot_fail_a_parcel_that_is_not_out_for_delivery(self):
-        parcel = make_parcel()
-        self.assertRaises(frappe.ValidationError, scan.ops_action, parcel.name, "fail_delivery", "x")
+    def test_cannot_fail_a_booking_that_is_not_out_for_delivery(self):
+        booking = make_booking()
+        self.assertRaises(frappe.ValidationError, scan.ops_action, booking.name, "fail_delivery", "x")
 
 
 class TestProof(BaseTestCase):
@@ -207,8 +208,8 @@ class TestProof(BaseTestCase):
         frappe.conf.courier_secret = "test-secret"
 
     def test_proof_is_kept_only_on_the_delivered_scan(self):
-        parcel = make_parcel()
-        token = make_token(parcel.name, "test-secret")
+        booking = make_booking()
+        token = make_token(booking.name, "test-secret")
         process_scan(token, "pickup", None, "/private/files/ignored.jpg")
         process_scan(token, "hub_in", "Delhi Hub")
         process_scan(token, "hub_out", "Delhi Hub")
@@ -216,7 +217,7 @@ class TestProof(BaseTestCase):
         process_scan(token, "hub_out", "Pune Hub")
         process_scan(token, "deliver", None, "/private/files/proof.jpg")
 
-        events = frappe.get_all("Scan Event", {"parcel": parcel.name}, ["status", "proof"])
+        events = frappe.get_all("Scan Event", {"booking": booking.name}, ["status", "proof"])
         proofs = {e.status: e.proof for e in events}
         self.assertFalse(proofs["Picked Up"])
         self.assertEqual(proofs["Delivered"], "/private/files/proof.jpg")
@@ -245,128 +246,128 @@ class TestApiAccess(BaseTestCase):
     def tearDown(self):
         frappe.set_user("Administrator")
 
-    def parcel_owned_by_owner(self, paid=True):
-        parcel = make_parcel(paid=paid)
-        frappe.db.set_value("Parcel", parcel.name, "owner", self.owner)
-        return parcel
+    def booking_owned_by_owner(self, paid=True):
+        booking = make_booking(paid=paid)
+        frappe.db.set_value("Booking", booking.name, "owner", self.owner)
+        return booking
 
-    def test_owner_can_track_own_parcel(self):
+    def test_owner_can_track_own_booking(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner()
+        booking = self.booking_owned_by_owner()
         frappe.set_user(self.owner)
-        result = api.track_parcel(parcel.name)
+        result = api.track_booking(booking.name)
         self.assertEqual(result["status"], "Booked & Paid")
 
     def test_other_customer_cannot_track_it(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner()
+        booking = self.booking_owned_by_owner()
         frappe.set_user(self.other)
-        self.assertRaises(frappe.PermissionError, api.track_parcel, parcel.name)
+        self.assertRaises(frappe.PermissionError, api.track_booking, booking.name)
 
     def test_other_customer_cannot_get_the_label(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner()
+        booking = self.booking_owned_by_owner()
         frappe.set_user(self.other)
-        self.assertRaises(frappe.PermissionError, api.get_label, parcel.name)
+        self.assertRaises(frappe.PermissionError, api.get_label, booking.name)
 
     def test_other_customer_cannot_start_a_return(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner()
+        booking = self.booking_owned_by_owner()
         frappe.set_user(self.other)
-        self.assertRaises(frappe.PermissionError, api.raise_return, parcel.name)
+        self.assertRaises(frappe.PermissionError, api.raise_return, booking.name)
 
-    def test_customer_list_shows_only_own_parcels(self):
+    def test_customer_list_shows_only_own_bookings(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner()
+        booking = self.booking_owned_by_owner()
         frappe.set_user(self.other)
-        names = [p.name for p in api.my_parcels()]
-        self.assertNotIn(parcel.name, names)
+        names = [p.name for p in api.my_bookings()]
+        self.assertNotIn(booking.name, names)
 
     def test_label_is_refused_before_payment(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner(paid=False)
+        booking = self.booking_owned_by_owner(paid=False)
         frappe.set_user(self.owner)
-        self.assertRaises(frappe.ValidationError, api.get_label, parcel.name)
+        self.assertRaises(frappe.ValidationError, api.get_label, booking.name)
 
     def test_guest_cannot_use_customer_endpoints(self):
         from courier import api
 
         frappe.set_user("Guest")
-        self.assertRaises(frappe.PermissionError, api.my_parcels)
+        self.assertRaises(frappe.PermissionError, api.my_bookings)
         self.assertRaises(frappe.PermissionError, api.get_quote, "Delhi", "Pune", "Standard", 2)
 
     def test_customer_cannot_scan(self):
         from courier import api
 
         frappe.set_user(self.owner)
-        self.assertRaises(frappe.PermissionError, api.scan_parcel, "anything", "pickup")
+        self.assertRaises(frappe.PermissionError, api.scan_booking, "anything", "pickup")
 
     def test_customer_cannot_use_ops_actions(self):
         from courier import api
 
-        parcel = self.parcel_owned_by_owner()
+        booking = self.booking_owned_by_owner()
         frappe.set_user(self.owner)
-        self.assertRaises(frappe.PermissionError, api.ops_action, parcel.name, "hold", "x")
+        self.assertRaises(frappe.PermissionError, api.ops_action, booking.name, "hold", "x")
 
 
 class TestPaymentHook(BaseTestCase):
     def setUp(self):
         frappe.conf.courier_secret = "test-secret"
 
-    def new_order(self, parcel, status="Pending"):
+    def new_order(self, booking, status="Pending"):
         return frappe.get_doc(
             doctype="Razorpay Order",
             order_id=frappe.generate_hash(length=10),
             amount=300,
             currency="INR",
             status=status,
-            ref_dt="Parcel",
-            ref_dn=parcel.name,
+            ref_dt="Booking",
+            ref_dn=booking.name,
             meta_data="{}",
         ).insert()
 
-    def test_pending_order_does_not_pay_the_parcel(self):
-        parcel = make_parcel(paid=False)
-        self.new_order(parcel)
-        parcel.reload()
-        self.assertEqual(parcel.payment_status, "Unpaid")
-        self.assertFalse(parcel.token)
+    def test_pending_order_does_not_pay_the_booking(self):
+        booking = make_booking(paid=False)
+        self.new_order(booking)
+        booking.reload()
+        self.assertEqual(booking.payment_status, "Unpaid")
+        self.assertFalse(booking.token)
 
-    def test_failed_order_does_not_pay_the_parcel(self):
-        parcel = make_parcel(paid=False)
-        order = self.new_order(parcel)
+    def test_failed_order_does_not_pay_the_booking(self):
+        booking = make_booking(paid=False)
+        order = self.new_order(booking)
         order.status = "Failed"
         order.save()
-        parcel.reload()
-        self.assertEqual(parcel.payment_status, "Unpaid")
+        booking.reload()
+        self.assertEqual(booking.payment_status, "Unpaid")
 
-    def test_paid_order_pays_the_parcel_once(self):
-        parcel = make_parcel(paid=False)
-        order = self.new_order(parcel)
+    def test_paid_order_pays_the_booking_once(self):
+        booking = make_booking(paid=False)
+        order = self.new_order(booking)
         order.status = "Paid"
         order.payment_id = "pay_1"
         order.save()
         order.save()
-        parcel.reload()
-        self.assertEqual(parcel.payment_status, "Paid")
-        self.assertEqual(parcel.razorpay_payment_id, "pay_1")
-        self.assertEqual(parcel.razorpay_order_id, order.order_id)
-        self.assertTrue(parcel.token)
-        count = frappe.db.count("Scan Event", {"parcel": parcel.name, "status": "Booked & Paid"})
+        booking.reload()
+        self.assertEqual(booking.payment_status, "Paid")
+        self.assertEqual(booking.razorpay_payment_id, "pay_1")
+        self.assertEqual(booking.razorpay_order_id, order.order_id)
+        self.assertTrue(booking.token)
+        count = frappe.db.count("Scan Event", {"booking": booking.name, "status": "Booked & Paid"})
         self.assertEqual(count, 1)
 
     def test_starting_payment_twice_reuses_the_pending_order(self):
         from courier import payment
 
-        parcel = make_parcel(paid=False)
-        order = self.new_order(parcel)
+        booking = make_booking(paid=False)
+        order = self.new_order(booking)
         frappe.db.set_single_value("Razorpay Settings", "key_id", "rzp_test_x")
-        result = payment.start_payment(parcel)
+        result = payment.start_payment(booking)
         self.assertEqual(result["order_id"], order.order_id)
-        self.assertEqual(frappe.db.count("Razorpay Order", {"ref_dt": "Parcel", "ref_dn": parcel.name}), 1)
+        self.assertEqual(frappe.db.count("Razorpay Order", {"ref_dt": "Booking", "ref_dn": booking.name}), 1)

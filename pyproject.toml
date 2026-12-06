@@ -1,7 +1,7 @@
 [project]
 name = "courier"
 authors = [{ name = "Sahil", email = "sahil@example.com" }]
-description = "Parcel booking, scanning and tracking"
+description = "Courier booking, scanning and tracking"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]

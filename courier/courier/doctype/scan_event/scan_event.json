@@ -5,7 +5,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "parcel",
+  "booking",
   "seq",
   "scan_type",
   "status",
@@ -17,10 +17,10 @@
  ],
  "fields": [
   {
-   "fieldname": "parcel",
+   "fieldname": "booking",
    "fieldtype": "Link",
-   "label": "Parcel",
-   "options": "Parcel",
+   "label": "Booking",
+   "options": "Booking",
    "reqd": 1,
    "in_list_view": 1
   },

@@ -69,7 +69,7 @@
         var scanType = document.getElementById("type").value;
         var proof = scanType === "deliver" ? await uploadProof() : null;
 
-        var res = await fetch("/api/method/courier.api.scan_parcel", {
+        var res = await fetch("/api/method/courier.api.scan_booking", {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": csrf },
           body: JSON.stringify({ token: text, scan_type: scanType, proof: proof }),
@@ -77,7 +77,7 @@
         var data = await res.json();
         if (res.ok) {
           var r = data.message;
-          show(r.parcel + ": " + r.status + (r.duplicate ? " (already scanned)" : ""), true);
+          show(r.booking + ": " + r.status + (r.duplicate ? " (already scanned)" : ""), true);
         } else {
           var err = "Rejected";
           try { err = JSON.parse(JSON.parse(data._server_messages)[0]).message; } catch (e) {}
