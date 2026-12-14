@@ -1,0 +1,85 @@
+{
+ "doctype": "DocType",
+ "name": "Courier Country",
+ "module": "Courier",
+ "engine": "InnoDB",
+ "autoname": "field:country_code",
+ "naming_rule": "By fieldname",
+ "allow_import": 1,
+ "track_changes": 1,
+ "field_order": [
+  "country_name",
+  "country_code",
+  "iso3_code",
+  "phone_code",
+  "currency",
+  "active"
+ ],
+ "fields": [
+  {
+   "fieldname": "country_name",
+   "label": "Country Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "country_code",
+   "label": "ISO Country Code",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "iso3_code",
+   "label": "ISO3 Code",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "phone_code",
+   "label": "Phone Code",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency Code",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "active",
+   "label": "Active",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  },
+  {
+   "role": "Courier Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "index_web_pages_for_search": 0,
+ "fields_search": []
+}

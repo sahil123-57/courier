@@ -1,0 +1,237 @@
+{
+ "app": "courier",
+ "charts": [
+  {
+   "chart_name": "Courier Booking Trends",
+   "label": "Booking Trends"
+  },
+  {
+   "chart_name": "Courier Bookings by Service",
+   "label": "Bookings by Service"
+  },
+  {
+   "chart_name": "Courier Payment Distribution",
+   "label": "Payment Distribution"
+  }
+ ],
+ "content": "[{\"id\": \"84cc27b653\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Bookings\", \"col\": 3}}, {\"id\": \"f26dce36ae\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Paid Bookings\", \"col\": 3}}, {\"id\": \"20c4cb91d5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Unpaid Bookings\", \"col\": 3}}, {\"id\": \"7efb95c137\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Confirmed Revenue\", \"col\": 3}}, {\"id\": \"f6e34a0a33\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Booking Trends\", \"col\": 12}}, {\"id\": \"c75158f875\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Bookings by Service\", \"col\": 6}}, {\"id\": \"a6afcea28b\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Payment Distribution\", \"col\": 6}}]",
+ "creation": "2026-12-05 12:15:43.131250",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "truck",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Courier Operations",
+ "link_type": "DocType",
+ "links": [
+  {
+   "hidden": 0,
+   "icon": "folder",
+   "is_query_report": 0,
+   "label": "Operations",
+   "link_count": 0,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Bookings",
+   "link_count": 0,
+   "link_to": "Booking",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Scan Events",
+   "link_count": 0,
+   "link_to": "Scan Event",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Delivery Agents",
+   "link_count": 0,
+   "link_to": "Delivery Agent",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Hubs",
+   "link_count": 0,
+   "link_to": "Hub",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "icon": "folder",
+   "is_query_report": 0,
+   "label": "Management",
+   "link_count": 0,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Serviceability",
+   "link_count": 0,
+   "link_to": "Serviceability",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Countries",
+   "link_count": 0,
+   "link_to": "Courier Country",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "States",
+   "link_count": 0,
+   "link_to": "State",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Cities",
+   "link_count": 0,
+   "link_to": "City",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "icon": "folder",
+   "is_query_report": 0,
+   "label": "Pricing & Services",
+   "link_count": 0,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Service Levels",
+   "link_count": 0,
+   "link_to": "Service Level",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Shipping Zones",
+   "link_count": 0,
+   "link_to": "Shipping Zone",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Shipping Rate Cards",
+   "link_count": 0,
+   "link_to": "Shipping Rate Card",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Shipping Rates",
+   "link_count": 0,
+   "link_to": "Shipping Rate",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-05 12:53:16.603509",
+ "modified_by": "Administrator",
+ "module": "Courier",
+ "name": "Courier Operations",
+ "number_cards": [
+  {
+   "label": "Total Bookings",
+   "number_card_name": "Courier - Total Bookings"
+  },
+  {
+   "label": "Paid Bookings",
+   "number_card_name": "Courier - Paid Bookings"
+  },
+  {
+   "label": "Unpaid Bookings",
+   "number_card_name": "Courier - Unpaid Bookings"
+  },
+  {
+   "label": "Confirmed Revenue",
+   "number_card_name": "Courier - Confirmed Revenue"
+  }
+ ],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 10.0,
+ "shortcuts": [
+  {
+   "doc_view": "List",
+   "label": "Bookings",
+   "link_to": "Booking",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Scan Events",
+   "link_to": "Scan Event",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Hubs",
+   "link_to": "Hub",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Delivery Agents",
+   "link_to": "Delivery Agent",
+   "type": "DocType"
+  }
+ ],
+ "title": "Courier Operations",
+ "type": "Workspace"
+}

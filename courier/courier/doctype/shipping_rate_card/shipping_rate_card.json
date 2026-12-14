@@ -1,0 +1,108 @@
+{
+ "doctype": "DocType",
+ "name": "Shipping Rate Card",
+ "module": "Courier",
+ "engine": "InnoDB",
+ "autoname": "format:RATED-{#####}",
+ "naming_rule": "Expression",
+ "allow_import": 1,
+ "track_changes": 1,
+ "field_order": [
+  "origin_zone",
+  "destination_zone",
+  "service_level",
+  "currency",
+  "base_price",
+  "price_per_kg",
+  "price_per_km",
+  "minimum_charge",
+  "active"
+ ],
+ "fields": [
+  {
+   "fieldname": "origin_zone",
+   "label": "Origin Zone",
+   "fieldtype": "Link",
+   "options": "Shipping Zone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "destination_zone",
+   "label": "Destination Zone",
+   "fieldtype": "Link",
+   "options": "Shipping Zone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "service_level",
+   "label": "Service Level",
+   "fieldtype": "Link",
+   "options": "Service Level",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "base_price",
+   "label": "Base Price",
+   "fieldtype": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "price_per_kg",
+   "label": "Price Per Kg",
+   "fieldtype": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "price_per_km",
+   "label": "Price Per Km",
+   "fieldtype": "Currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "minimum_charge",
+   "label": "Minimum Charge",
+   "fieldtype": "Currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "active",
+   "label": "Active",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  },
+  {
+   "role": "Courier Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

@@ -1,0 +1,95 @@
+{
+ "doctype": "DocType",
+ "name": "City",
+ "module": "Courier",
+ "engine": "InnoDB",
+ "autoname": "format:CITY-{#####}",
+ "naming_rule": "Expression",
+ "allow_import": 1,
+ "track_changes": 1,
+ "field_order": [
+  "city_name",
+  "state",
+  "country",
+  "latitude",
+  "longitude",
+  "shipping_zone",
+  "active"
+ ],
+ "fields": [
+  {
+   "fieldname": "city_name",
+   "label": "City Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "state",
+   "label": "State / Province",
+   "fieldtype": "Link",
+   "options": "State",
+   "reqd": 1
+  },
+  {
+   "fieldname": "country",
+   "label": "Country",
+   "fieldtype": "Link",
+   "options": "Courier Country",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "latitude",
+   "label": "Latitude",
+   "fieldtype": "Float"
+  },
+  {
+   "fieldname": "longitude",
+   "label": "Longitude",
+   "fieldtype": "Float"
+  },
+  {
+   "fieldname": "shipping_zone",
+   "label": "Shipping Zone",
+   "fieldtype": "Link",
+   "options": "Shipping Zone",
+   "description": "Zone used to determine shipping prices"
+  },
+  {
+   "fieldname": "active",
+   "label": "Active",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  },
+  {
+   "role": "Courier Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "index_web_pages_for_search": 0,
+ "fields_search": []
+}

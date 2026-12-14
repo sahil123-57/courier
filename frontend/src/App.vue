@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { DesktopShell, FrappeUIProvider } from 'frappe-ui'
+import { onMounted } from 'vue'
+import { FrappeUIProvider } from 'frappe-ui'
+import AppShell from './components/AppShell.vue'
+import { loadAccount } from './lib/account'
+
+onMounted(loadAccount)
 </script>
 
 <template>
   <FrappeUIProvider>
-    <div class="h-screen bg-surface-base text-ink-gray-8">
-      <DesktopShell>
-        <RouterView />
-      </DesktopShell>
-    </div>
+    <AppShell>
+      <RouterView />
+    </AppShell>
   </FrappeUIProvider>
 </template>
