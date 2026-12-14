@@ -1,0 +1,78 @@
+{
+ "doctype": "DocType",
+ "name": "Serviceability",
+ "module": "Courier",
+ "engine": "InnoDB",
+ "autoname": "format:SERV-{#####}",
+ "naming_rule": "Expression",
+ "allow_import": 1,
+ "track_changes": 1,
+ "field_order": [
+  "origin_zone",
+  "destination_zone",
+  "service_level",
+  "active",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "origin_zone",
+   "label": "Origin Zone",
+   "fieldtype": "Link",
+   "options": "Shipping Zone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "destination_zone",
+   "label": "Destination Zone",
+   "fieldtype": "Link",
+   "options": "Shipping Zone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "service_level",
+   "label": "Service Level",
+   "fieldtype": "Link",
+   "options": "Service Level",
+   "reqd": 1
+  },
+  {
+   "fieldname": "active",
+   "label": "Available For Delivery",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "notes",
+   "label": "Notes",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  },
+  {
+   "role": "Courier Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

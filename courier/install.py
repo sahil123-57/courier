@@ -1,9 +1,13 @@
 import frappe
 
-ROLES = ["Courier Manager", "Delivery Agent", "Courier Customer"]
+from courier import setup
 
 
-def create_roles():
-    for role in ROLES:
-        if not frappe.db.exists("Role", role):
-            frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+def after_install():
+    setup.seed()
+
+
+def assign_customer_role(doc, method=None):
+    """Anyone who signs up on the website becomes a customer."""
+    if doc.user_type == "Website User" and not doc.has_role("Courier Customer"):
+        doc.add_roles("Courier Customer")

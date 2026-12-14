@@ -25,7 +25,13 @@
   "razorpay_order_id",
   "razorpay_payment_id",
   "booking_key",
-  "token"
+  "token",
+  "origin_country",
+  "origin_state",
+  "destination_country",
+  "destination_state",
+  "sender_email",
+  "recipient_email"
  ],
  "fields": [
   {
@@ -162,6 +168,38 @@
    "fieldtype": "Data",
    "label": "Token",
    "read_only": 1
+  },
+  {
+   "fieldname": "origin_country",
+   "label": "Origin Country",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "origin_state",
+   "label": "Origin State",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "destination_country",
+   "label": "Destination Country",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "destination_state",
+   "label": "Destination State",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "sender_email",
+   "label": "Sender Email",
+   "fieldtype": "Data",
+   "options": "Email"
+  },
+  {
+   "fieldname": "recipient_email",
+   "label": "Recipient Email",
+   "fieldtype": "Data",
+   "options": "Email"
   }
  ],
  "index_web_pages_for_search": 1,
