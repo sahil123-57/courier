@@ -2,8 +2,7 @@ class ScanError(Exception):
     pass
 
 
-# each row is: status now, scan type, status after, hub the scan must happen at
-# "origin" and "destination" are the booking's own hubs, None means no hub check
+
 FORWARD = [
     ("Booked & Paid", "pickup", "Picked Up", None),
     ("Picked Up", "hub_in", "In at Origin Hub", "origin"),
@@ -13,7 +12,7 @@ FORWARD = [
     ("Out for Delivery", "deliver", "Delivered", None),
 ]
 
-# a return is a separate booking with the hubs swapped, so it walks the same steps
+
 RETURN = [
     ("Return Requested", "pickup", "Return Picked Up", None),
     ("Return Picked Up", "hub_in", "Return In at Pickup Hub", "origin"),

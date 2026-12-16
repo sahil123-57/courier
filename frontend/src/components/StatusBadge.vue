@@ -6,5 +6,5 @@ defineProps<{ status: string; size?: 'sm' | 'md' | 'lg' }>()
 </script>
 
 <template>
-  <Badge :label="status" :theme="statusTheme(status)" variant="subtle" :size="size || 'md'" />
+  <Badge :label="status" ':theme="statusTheme(status)" variant="subtle" :size="size || 'md'" />
 </template>

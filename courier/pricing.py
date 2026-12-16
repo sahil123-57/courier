@@ -36,6 +36,7 @@ def _card(origin_zone, destination_zone, service_level):
         "Shipping Rate Card",
         {
             "origin_zone": origin_zone,
+            
             "destination_zone": destination_zone,
             "service_level": service_level,
             "active": 1,
