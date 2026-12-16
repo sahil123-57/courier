@@ -1,255 +1,101 @@
-# Courier Management System
+# Invoice App — Flask + SQLite + WeasyPrint
 
-A courier booking, payment, tracking, and delivery management application built using **Frappe Framework v16**.
+A CRUD invoicing app: manage Customers, Items, and Invoices, and download
+any invoice as a real PDF.
 
-The application allows customers to book shipments, make payments, generate QR-code shipping labels, and track deliveries. Delivery agents scan parcels at different stages, while administrators manage hubs, agents, shipping rates, and courier operations.
-
-## Project Demonstrations
-
-Explore the application through these video demonstrations:
-
-- **[Quick Overview – 1 Minute](https://youtu.be/6CbwqqmuoEs)**
-- **[Complete Project Demonstration – 8 Minutes](https://youtu.be/SpKwZ8__n_c)**
-
-## Key Features
-
-- **Parcel Booking:** Create shipments with sender, recipient, parcel, and location details.
-- **Dynamic Shipping Rates:** Calculate charges based on origin, destination, parcel weight, and service level.
-- **Online Payments:** Razorpay payment integration.
-- **QR Code Shipping Labels:** Generate labels with secure shipment tokens.
-- **Shipment Tracking:** Track parcel movement through different delivery stages.
-- **Delivery Agent Scanner:** Scan parcels during pickup, hub operations, and delivery.
-- **Return Management:** Create return bookings for delivered shipments.
-- **Operations Dashboard:** Monitor bookings, payments, revenue, and service statistics.
-- **Hub Management:** Manage hubs, delivery agents, and shipping operations.
-- **Email Notifications:** Send shipment updates following scan events.
-
-## Technology Stack
-
-| Component | Technology |
-|---|---|
-| Backend | Python |
-| Framework | Frappe Framework v16 |
-| Frontend | Vue 3 |
-| UI Components | Frappe UI |
-| Styling | Tailwind CSS |
-| Database | MariaDB |
-| Payment Gateway | Razorpay |
-| QR Scanning | HTML5 QR Code |
-| Version Control | Git and GitHub |
-
-## Shipment Workflow
-
-The application follows a controlled shipment lifecycle.
-
-1. Customer creates a shipment booking.
-2. Shipping charges are calculated according to the configured route and service level.
-3. Customer completes the payment.
-4. A QR-code shipping label is generated.
-5. Delivery agent scans the parcel during pickup.
-6. Parcel moves through origin and destination hub operations.
-7. Delivery agent completes the delivery scan.
-8. Customer can track the shipment until it is delivered.
-
-The shipment status is controlled by a state machine. Each valid scan creates a Scan Event, maintaining a record of shipment movement.
-
-## Data Model
-
-The following Entity Relationship Diagram illustrates the core relationships between users, bookings, hubs, delivery agents, shipping rates, and scan events.
-
-```mermaid
-erDiagram
-    USER ||--o| DELIVERY_AGENT : "is"
-    HUB ||--o{ DELIVERY_AGENT : "works at"
-    HUB ||--o{ BOOKING : "origin_hub"
-    HUB ||--o{ BOOKING : "destination_hub"
-    USER ||--o{ BOOKING : "owner"
-    BOOKING ||--o{ SCAN_EVENT : "has"
-    HUB |o--o{ SCAN_EVENT : "hub"
-    USER ||--o{ SCAN_EVENT : "scanned_by"
-    BOOKING |o--o| BOOKING : "return_against"
-
-    HUB {
-        string hub_name PK
-        string city UK
-        string address
-        bool active
-    }
-
-    DELIVERY_AGENT {
-        string name PK
-        string user FK
-        string hub FK
-        string phone
-        bool active
-    }
-
-    SHIPPING_RATE {
-        string name PK
-        string origin_city
-        string destination_city
-        string service_level
-        float base_price
-        float price_per_kg
-    }
-
-    BOOKING {
-        string name PK
-        string owner FK
-        string sender_name
-        string origin_city
-        string recipient_name
-        string destination_city
-        float weight_kg
-        string service_level
-        float amount
-        string origin_hub FK
-        string destination_hub FK
-        bool is_return
-        string return_against FK
-        string status
-        string payment_status
-        string razorpay_order_id
-        string booking_key UK
-        string token
-    }
-
-    SCAN_EVENT {
-        string name PK
-        string booking FK
-        int seq
-        string scan_type
-        string status
-        string hub FK
-        string scanned_by FK
-        string scan_key UK
-        string proof
-        string note
-    }
-```
-
-## Installation and Setup
-
-### Prerequisites
-
-- Frappe Bench
-- Frappe Framework v16
-- Python
-- Node.js and npm
-- MariaDB
-- Razorpay Frappe integration
-
-### 1. Get the applications
+## 1. How to run it
 
 ```bash
-bench get-app https://github.com/bwhtech/razorpay_frappe --branch main
-bench --site yoursite install-app razorpay_frappe
+# 1. Go into the project folder
+cd invoice_app
 
-bench get-app https://github.com/sahil123-57/courier --branch main
-bench --site yoursite install-app courier
+# 2. (Recommended) create a virtual environment
+python3 -m venv venv
+source venv/bin/activate      # on Windows: venv\Scripts\activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. WeasyPrint needs some system libraries (it renders HTML/CSS itself,
+#    it doesn't use a browser). On Ubuntu/Debian:
+sudo apt-get install libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 \
+                      libharfbuzz-subset0 libgdk-pixbuf2.0-0
+#    On macOS:  brew install pango
+#    On Windows: see https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#windows
+
+# 5. Run the app
+python app.py
 ```
 
-### 2. Configure the courier secret
+Then open **http://127.0.0.1:5000** in your browser. A file called
+`invoice_app.db` (SQLite database) is created automatically on first run.
 
-Add a secure secret to `sites/yoursite/site_config.json`:
+## 2. Project structure
 
-```json
-{
-  "courier_secret": "your-long-random-secret"
-}
+```
+invoice_app/
+├── app.py              # All Flask routes (URLs) + PDF generation logic
+├── database.py          # SQLite table creation + connection helper
+├── requirements.txt
+├── templates/            # HTML pages, rendered with Jinja2
+│   ├── base.html          # shared layout (navbar)
+│   ├── index.html         # dashboard
+│   ├── customers.html / customer_form.html
+│   ├── items.html / item_form.html
+│   ├── invoices.html / invoice_form.html / invoice_view.html
+│   └── invoice_pdf.html   # standalone template used ONLY for the PDF
+└── static/style.css      # all on-screen styling
 ```
 
-Keep this secret unchanged after generating shipment tokens.
+## 3. How to explain this app in a viva/assignment review
 
-### 3. Configure Razorpay
+**Q: What does CRUD mean here?**
+Create/Read/Update/Delete on three entities: Customer, Item, Invoice.
+Each has its own set of Flask routes following the same pattern:
+`GET /thing` (list), `GET+POST /thing/add`, `GET+POST /thing/edit/<id>`,
+`POST /thing/delete/<id>`.
 
-Open **Razorpay Settings** in Frappe Desk and configure the required Razorpay credentials.
+**Q: Why SQLite and not a bigger database?**
+SQLite stores the entire database as a single file, no server setup
+needed — ideal for learning and small apps. The SQL you write
+(`SELECT`, `INSERT`, `UPDATE`, `DELETE`) is exactly what you'd use on
+PostgreSQL/MySQL too — SQLite is a real relational database, just
+lightweight.
 
-Configure the payment webhook endpoint:
+**Q: Why is there an `invoice_items` table instead of items linking
+directly to invoices?**
+Because an invoice needs to remember the quantity and price *at the
+time it was billed*. If a customer's invoice shows "3 x Hosting @ ₹500"
+and you later raise your hosting price to ₹700, old invoices must NOT
+change. So `invoice_items` copies the name/price into its own row.
 
-```text
-https://yoursite/razorpay-api/webhook-handler
-```
+**Q: How does the PDF actually get generated?**
+1. We fetch the invoice + its line items from SQLite.
+2. We render `invoice_pdf.html` (a plain HTML template with inline
+   CSS, including a `@page` rule for page size/margins) into an HTML
+   *string* using Jinja2 — `render_template()`.
+3. WeasyPrint's `HTML(string=...).write_pdf()` takes that HTML string
+   and lays it out like a browser would, then outputs raw PDF bytes.
+4. Flask sends those bytes back with `Content-Type: application/pdf`
+   and a `Content-Disposition: attachment` header, which makes the
+   browser download it as a file instead of just displaying it.
 
-### 4. Install frontend dependencies
+**Q: Why a separate `invoice_pdf.html` instead of reusing the on-screen
+invoice page?**
+The screen version has a navbar, "Download" button, edit links — none
+of that belongs on a printed document. Keeping them separate means each
+one can be styled for its actual purpose.
 
-```bash
-cd apps/courier/frontend
-npm install
-npm run dev
-```
+**Q: Why parameterized queries (`?` placeholders) instead of building
+SQL strings with Python f-strings?**
+To prevent **SQL injection** — if a customer's name contained something
+like `'); DROP TABLE customers;--`, an f-string would let that text run
+as real SQL. Placeholders make sure user input is always treated as
+plain data, never as code.
 
-Open the customer application at `/courier` on your configured Frappe site.
-
-## Admin Configuration
-
-Before processing shipments, configure the following:
-
-1. Create hubs for supported cities.
-2. Configure shipping rates for the required origin-destination routes and service levels.
-3. Create delivery agent users and assign the Delivery Agent role.
-4. Create Delivery Agent records and link them to their respective hubs.
-5. Create customer users with the Courier Customer role.
-
-## Application Access
-
-| Application | Access |
-|---|---|
-| Customer Application | `/courier` |
-| Delivery Agent Scanner | `/scan` |
-| Courier Operations Dashboard | Frappe Desk – Courier Operations |
-
-The scanner requires a logged-in Delivery Agent account.
-
-## Testing
-
-Run the application tests using:
-
-```bash
-bench --site yoursite run-tests --app courier
-```
-
-The project includes 45 tests:
-
-- 16 unit tests
-- 29 integration tests
-
-To run the state machine unit tests separately:
-
-```bash
-python -m unittest courier.tests.test_state_machine
-```
-
-## Repository
-
-**GitHub:** [sahil123-57/courier](https://github.com/sahil123-57/courier)
-
-**Default Branch:** `main`
-
-## Frontend (Frappe UI)
-
-The portal in `frontend/` is built only with [Frappe UI](https://ui.frappe.io), with light and dark mode.
-
-```bash
-cd frontend && npm install
-npm run dev                                     # dev server
-cd ~/frappe-bench && bench build --app courier  # production build
-```
-
-Pages under `/courier`: Dashboard, New booking, Analytics, Tracking, Label, Scanner (agents), Operations (managers).
-
-## Setup and admin
-
-- `bench migrate` creates roles, service levels, shipping zones, default rate cards, every country and state, and demo Indian hubs. Run it again any time: it only adds what is missing.
-- **Add a country or state:** create a Country or State in Desk. It appears in the booking form straight away.
-- **Pricing:** the price is `max(minimum, base + per kg x weight + per km x distance)`. The Shipping Rate Card is chosen by the lane type (Local, Regional, National, International), worked out from the country and state of both ends. To price a specific city pair, add a Shipping Rate. To price by zone, set a Shipping Zone on the City records.
-- **Hubs:** any place can be booked. A place with no hub of its own uses the hub in its state, else the nearest hub by distance. Add more hubs in Desk to improve coverage.
-- **Signup:** anyone can sign up at `/login` and gets the Courier Customer role. Give agents the Delivery Agent role and add a Delivery Agent record with their hub.
-- **Payments:** Razorpay checkout, the webhook and the Sync payment button all call `courier.payment.process_payment`.
-- **Emails:** each scan emails the booking owner and the optional sender and recipient emails.
-
-## Tests
-
-```bash
-bench --site <site> run-tests --app courier
-```
+**Q: How do dynamic invoice line items work (add/remove item rows)?**
+Handled with a small bit of JavaScript in `invoice_form.html`. Every
+row's inputs share the same `name="item_name[]"` etc. On submit, Flask
+reads them all back as parallel Python lists via
+`request.form.getlist()`, and `zip()` pairs them up row by row to
+insert into `invoice_items`.
