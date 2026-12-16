@@ -1,101 +1,145 @@
-# Invoice App — Flask + SQLite + WeasyPrint
+# CourierFlow
 
-A CRUD invoicing app: manage Customers, Items, and Invoices, and download
-any invoice as a real PDF.
+A courier app built on Frappe. Customers book a parcel, pay online, print a label and track the parcel. Delivery agents scan the label at every stop. The admin manages hubs and prices.
 
-## 1. How to run it
+The customer and agent screens are built only with [Frappe UI](https://ui.frappe.io). They work in light mode and dark mode.
+
+Repository: https://github.com/sahi123-57/courier
+
+## What it can do
+
+**Customer**
+- Book a parcel with sender, receiver, address, weight and service type
+- Choose any country, state and city
+- See the price before paying
+- Pay with Razorpay
+- Print a shipping label with a QR code
+- Track the parcel live
+- Return a delivered parcel
+- See a dashboard and charts
+
+**Delivery agent**
+- Scan the label with the phone or laptop camera
+- Scan at pickup, hub in, hub out and delivery
+- Take a photo and a signature as proof of delivery
+- See today's route, nearest stop first
+
+**Admin**
+- Add hubs, agents, countries, states and prices in Desk
+- See all parcels on the way
+- Hold a parcel, mark a failed delivery or resume it
+
+## How it works
+
+1. The customer books a parcel and pays.
+2. After payment, the parcel gets a secret signed code. This code is in the QR code on the label.
+3. The agent scans the label. The app allows only the next correct step:
+   Booked & Paid, Picked Up, In at Origin Hub, In Transit, In at Destination Hub, Out for Delivery, Delivered.
+4. A wrong step, a wrong hub or a fake code is rejected.
+5. Scanning the same step twice changes nothing.
+6. Every scan is saved in a log. The parcel status comes from this log and cannot be edited by hand.
+7. A return is a new booking that goes the same way in the opposite direction.
+
+Payment rules:
+- A parcel cannot be picked up before payment is confirmed.
+- The label prints only after payment.
+- A payment retry cannot charge twice or create two shipments.
+
+Price rules:
+- The price depends on the country, the state, the distance and the weight.
+- Parcels in the same city, the same state, the same country or another country are priced differently.
+- If a city has no hub, the nearest hub is used. So any place can be booked.
+
+## Tech used
+
+| Part | Tool |
+|---|---|
+| Backend | Frappe, Python, MariaDB |
+| Frontend | Vue 3, Frappe UI, Vue Router |
+| Map and codes | Leaflet, qrcode, html5-qrcode |
+| Payment | Razorpay |
+
+## Install
+
+You need a Frappe bench, Node.js and the `razorpay_frappe` app.
 
 ```bash
-# 1. Go into the project folder
-cd invoice_app
-
-# 2. (Recommended) create a virtual environment
-python3 -m venv venv
-source venv/bin/activate      # on Windows: venv\Scripts\activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. WeasyPrint needs some system libraries (it renders HTML/CSS itself,
-#    it doesn't use a browser). On Ubuntu/Debian:
-sudo apt-get install libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 \
-                      libharfbuzz-subset0 libgdk-pixbuf2.0-0
-#    On macOS:  brew install pango
-#    On Windows: see https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#windows
-
-# 5. Run the app
-python app.py
+cd ~/frappe-bench
+bench get-app https://github.com/sahi123-57/courier
+bench --site <your-site> install-app courier
+cd apps/courier/frontend && npm install
+cd ~/frappe-bench
+bench --site <your-site> migrate
+./env/bin/bench build --app courier
+bench restart
 ```
 
-Then open **http://127.0.0.1:5000** in your browser. A file called
-`invoice_app.db` (SQLite database) is created automatically on first run.
+Running `migrate` adds the roles, prices, countries, states and demo hubs. It is safe to run again.
 
-## 2. Project structure
+## Set up
 
-```
-invoice_app/
-├── app.py              # All Flask routes (URLs) + PDF generation logic
-├── database.py          # SQLite table creation + connection helper
-├── requirements.txt
-├── templates/            # HTML pages, rendered with Jinja2
-│   ├── base.html          # shared layout (navbar)
-│   ├── index.html         # dashboard
-│   ├── customers.html / customer_form.html
-│   ├── items.html / item_form.html
-│   ├── invoices.html / invoice_form.html / invoice_view.html
-│   └── invoice_pdf.html   # standalone template used ONLY for the PDF
-└── static/style.css      # all on-screen styling
+Create a secret key for the QR codes:
+
+```bash
+bench --site <your-site> set-config courier_secret "$(openssl rand -hex 24)"
 ```
 
-## 3. How to explain this app in a viva/assignment review
+In Desk, open Razorpay Settings and enter your Razorpay test API Key and API Secret.
 
-**Q: What does CRUD mean here?**
-Create/Read/Update/Delete on three entities: Customer, Item, Invoice.
-Each has its own set of Flask routes following the same pattern:
-`GET /thing` (list), `GET+POST /thing/add`, `GET+POST /thing/edit/<id>`,
-`POST /thing/delete/<id>`.
+## Roles
 
-**Q: Why SQLite and not a bigger database?**
-SQLite stores the entire database as a single file, no server setup
-needed — ideal for learning and small apps. The SQL you write
-(`SELECT`, `INSERT`, `UPDATE`, `DELETE`) is exactly what you'd use on
-PostgreSQL/MySQL too — SQLite is a real relational database, just
-lightweight.
+| Role | What the person can do |
+|---|---|
+| Courier Customer | Book, pay, track and return. Given automatically when someone signs up |
+| Delivery Agent | Scan parcels and see the route. Needs a Delivery Agent record with a hub |
+| Courier Manager | See all parcels and manage the data |
 
-**Q: Why is there an `invoice_items` table instead of items linking
-directly to invoices?**
-Because an invoice needs to remember the quantity and price *at the
-time it was billed*. If a customer's invoice shows "3 x Hosting @ ₹500"
-and you later raise your hosting price to ₹700, old invoices must NOT
-change. So `invoice_items` copies the name/price into its own row.
+## Screens
 
-**Q: How does the PDF actually get generated?**
-1. We fetch the invoice + its line items from SQLite.
-2. We render `invoice_pdf.html` (a plain HTML template with inline
-   CSS, including a `@page` rule for page size/margins) into an HTML
-   *string* using Jinja2 — `render_template()`.
-3. WeasyPrint's `HTML(string=...).write_pdf()` takes that HTML string
-   and lays it out like a browser would, then outputs raw PDF bytes.
-4. Flask sends those bytes back with `Content-Type: application/pdf`
-   and a `Content-Disposition: attachment` header, which makes the
-   browser download it as a file instead of just displaying it.
+All screens open under `/courier`:
+Dashboard, New booking, Analytics, Tracking, Label, Scanner, My route and Operations.
 
-**Q: Why a separate `invoice_pdf.html` instead of reusing the on-screen
-invoice page?**
-The screen version has a navbar, "Download" button, edit links — none
-of that belongs on a printed document. Keeping them separate means each
-one can be styled for its actual purpose.
+## Run the tests
 
-**Q: Why parameterized queries (`?` placeholders) instead of building
-SQL strings with Python f-strings?**
-To prevent **SQL injection** — if a customer's name contained something
-like `'); DROP TABLE customers;--`, an f-string would let that text run
-as real SQL. Placeholders make sure user input is always treated as
-plain data, never as code.
+```bash
+bench --site <your-site> set-config allow_tests true
+bench --site <your-site> run-tests --app courier
+```
 
-**Q: How do dynamic invoice line items work (add/remove item rows)?**
-Handled with a small bit of JavaScript in `invoice_form.html`. Every
-row's inputs share the same `name="item_name[]"` etc. On submit, Flask
-reads them all back as parallel Python lists via
-`request.form.getlist()`, and `zip()` pairs them up row by row to
-insert into `invoice_items`.
+The tests check:
+- correct and wrong scan steps
+- double scans
+- payment before pickup
+- the return flow
+- the secret code
+- prices and the nearest hub
+- who can see which booking
+- holds and failed deliveries
+
+## Folder map
+
+```
+courier/
+  courier/
+    api.py            the functions the screens call
+    state_machine.py  the allowed scan steps
+    scan.py           handles each scan
+    signing.py        the secret QR code
+    payment.py        Razorpay payment
+    pricing.py        price and hub
+    calc.py           distance and route maths
+    tests/            the tests
+  frontend/
+    src/pages/        the screens
+    src/components/   shared parts
+```
+
+## Good to know
+
+- The camera works only on `localhost` or on an HTTPS address.
+- Route order uses city positions, so stops in one city are grouped.
+- Razorpay webhooks need a public address. On a local computer, use the Sync payment button.
+
+## License
+
+See the [LICENSE](LICENSE) file.
