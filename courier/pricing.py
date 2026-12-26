@@ -1,15 +1,3 @@
-"""Shipping price calculation.
-
-The price comes from the first of these that matches:
-1. A Shipping Rate for the exact city pair (an override, kept for older data).
-2. A Shipping Rate Card between the Shipping Zones of the two cities.
-3. A Shipping Rate Card for the lane type: Local, Regional, National or
-   International. The type comes from the country and state of both ends, so any
-   country or state an admin adds is priced with no extra setup.
-
-Price = max(minimum charge, base + per kg * weight + per km * distance).
-"""
-
 import frappe
 
 from courier.calc import calc_amount, haversine_km, lane_type, nearest_hub
@@ -31,12 +19,15 @@ def _coords(city_row):
     return None
 
 
+def city_point(city, country):
+    return _coords(_city(city, country))
+
+
 def _card(origin_zone, destination_zone, service_level):
     return frappe.db.get_value(
         "Shipping Rate Card",
         {
             "origin_zone": origin_zone,
-            
             "destination_zone": destination_zone,
             "service_level": service_level,
             "active": 1,
@@ -51,7 +42,6 @@ def _lane_zone(lane):
 
 
 def _find_card(origin_zone, destination_zone, service_level):
-    """The card for this service, or the Standard card scaled by the service multiplier."""
     card = _card(origin_zone, destination_zone, service_level)
     if card:
         return card, 1
@@ -108,12 +98,6 @@ def get_amount(origin_city, destination_city, service_level, weight, **kwargs):
 
 
 def hub_for_city(city, state=None, country=None):
-    """The hub that handles a city. Any place can be booked, so this never fails
-    while at least one active hub exists.
-
-    Order: a hub in the city, a hub in the same state, the nearest hub by
-    distance, a hub in the same country, then any active hub.
-    """
     hub = frappe.db.get_value("Hub", {"city": city, "active": 1})
     if hub:
         return hub

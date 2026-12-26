@@ -86,7 +86,7 @@ const columns = [
       <NumberCard title="Awaiting payment" :value="unpaid" :loading="loading" />
     </div>
 
-    <section class="rounded-lg border border-outline-gray-1 bg-surface-elevation-1">
+    <section class="rounded-5 border border-outline-gray-1 bg-surface-elevation-1">
       <header class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-gray-1 px-5 py-3.5">
         <div>
           <h2 class="text-base font-semibold text-ink-gray-9">Recent shipments</h2>

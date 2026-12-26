@@ -72,7 +72,7 @@ function act(row: Row, action: 'fail_delivery' | 'hold' | 'resume') {
 
     <template v-else>
       <ErrorMessage v-if="error" :message="error" />
-      <section class="rounded-lg border border-outline-gray-1 bg-surface-elevation-1">
+      <section class="rounded-5 border border-outline-gray-1 bg-surface-elevation-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-gray-1 px-5 py-3.5">
           <h2 class="text-base font-semibold text-ink-gray-9">{{ filtered.length }} parcels</h2>
           <div class="w-full sm:w-64">

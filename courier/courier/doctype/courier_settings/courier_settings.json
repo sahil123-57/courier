@@ -1,0 +1,37 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "signing_secret"
+ ],
+ "fields": [
+  {
+   "fieldname": "signing_secret",
+   "fieldtype": "Password",
+   "label": "Signing Secret",
+   "read_only": 1,
+   "description": "Created automatically. Used to sign parcel QR codes."
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-26 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Courier",
+ "name": "Courier Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

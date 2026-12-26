@@ -46,5 +46,5 @@ onBeforeUnmount(() => map?.remove())
 </script>
 
 <template>
-  <div ref="el" class="z-0 h-72 w-full overflow-hidden rounded-lg border border-outline-gray-1" />
+  <div ref="el" class="z-0 h-72 w-full overflow-hidden rounded-5 border border-outline-gray-1" />
 </template>

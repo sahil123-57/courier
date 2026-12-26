@@ -3,7 +3,7 @@ defineProps<{ title?: string; description?: string }>()
 </script>
 
 <template>
-  <section class="rounded-lg border border-outline-gray-1 bg-surface-elevation-1">
+  <section class="rounded-5 border border-outline-gray-1 bg-surface-elevation-1">
     <header
       v-if="title || $slots.actions"
       class="flex items-center justify-between gap-3 border-b border-outline-gray-1 px-5 py-3.5"

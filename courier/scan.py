@@ -1,4 +1,5 @@
 import frappe
+from frappe.utils.password import get_decrypted_password
 
 from courier import state_machine
 from courier.signing import make_token, read_token
@@ -10,9 +11,13 @@ HOLDABLE = ("In at Origin Hub", "In at Destination Hub",
 
 
 def get_secret():
-    secret = frappe.conf.get("courier_secret")
-    if not secret:
-        frappe.throw("courier_secret is not set in site_config.json")
+    secret = get_decrypted_password("Courier Settings", "Courier Settings", "signing_secret", raise_exception=False)
+    if secret:
+        return secret
+    secret = frappe.conf.get("courier_secret") or frappe.generate_hash(length=40)
+    settings = frappe.get_single("Courier Settings")
+    settings.signing_secret = secret
+    settings.save(ignore_permissions=True)
     return secret
 
 
@@ -27,7 +32,7 @@ def current_status(booking_name):
     return last[0].status if last else "Unpaid"
 
 
-def add_event(booking, scan_type, status, hub=None, proof=None, note=None, unique=False):
+def add_event(booking, scan_type, status, hub=None, proof=None, note=None, unique=False, signature=None):
     seq = frappe.db.count("Scan Event", {"booking": booking.name}) + 1
     key = f"{booking.name}:{status}"
     if unique:
@@ -43,6 +48,7 @@ def add_event(booking, scan_type, status, hub=None, proof=None, note=None, uniqu
             "hub": hub,
             "scanned_by": frappe.session.user,
             "proof": proof,
+            "signature": signature,
             "note": note,
             "scan_key": key,
         }
@@ -52,7 +58,7 @@ def add_event(booking, scan_type, status, hub=None, proof=None, note=None, uniqu
     booking.save(ignore_permissions=True)
 
 
-def process_scan(token, scan_type, hub=None, proof=None):
+def process_scan(token, scan_type, hub=None, proof=None, signature=None):
     name = read_token(token, get_secret())
     if not name or not frappe.db.exists("Booking", name):
         frappe.throw("Invalid barcode")
@@ -79,7 +85,9 @@ def process_scan(token, scan_type, hub=None, proof=None):
     if action == "duplicate":
         return {"booking": booking.name, "status": status, "duplicate": True}
 
-    add_event(booking, scan_type, new_status, hub=hub, proof=proof if scan_type == "deliver" else None)
+    delivered = scan_type == "deliver"
+    add_event(booking, scan_type, new_status, hub=hub, proof=proof if delivered else None,
+              signature=signature if delivered else None)
     return {"booking": booking.name, "status": new_status, "duplicate": False}
 
 

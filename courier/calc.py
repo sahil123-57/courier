@@ -1,6 +1,5 @@
-"""Pure price helpers, with no database, so they are easy to test."""
-
 import math
+import re
 
 LANES = ("Local", "Regional", "National", "International")
 
@@ -30,7 +29,6 @@ def calc_amount(base_price, per_kg, weight, per_km=0, distance=0, minimum=0):
 
 
 def nearest_hub(point, hubs):
-    """hubs is a list of (name, (lat, lng) or None). Returns the closest name, or None."""
     if not point:
         return None
     best, best_km = None, None
@@ -41,3 +39,27 @@ def nearest_hub(point, hubs):
         if best_km is None or km < best_km:
             best, best_km = name, km
     return best
+
+
+def order_stops(start, stops):
+    remaining = [s for s in stops if s[1]]
+    unknown = [s for s in stops if not s[1]]
+    route, here = [], start
+    while remaining:
+        best = min(remaining, key=lambda s: haversine_km(here, s[1]))
+        route.append((best[0], haversine_km(here, best[1])))
+        here = best[1]
+        remaining.remove(best)
+    return route + [(s[0], 0) for s in unknown]
+
+
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def unique_emails(values):
+    found = []
+    for value in values:
+        value = (value or "").strip()
+        if _EMAIL.match(value) and value.lower() not in [f.lower() for f in found]:
+            found.append(value)
+    return found

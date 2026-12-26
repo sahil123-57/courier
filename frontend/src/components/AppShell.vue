@@ -36,6 +36,8 @@ const nav = computed(() => {
   const work = []
   if (account.isAgent || account.isManager)
     work.push({ label: 'Scanner', icon: 'lucide-scan-line', route: '/scan', key: ['scan'] })
+  if (account.isAgent)
+    work.push({ label: 'My route', icon: 'lucide-route', route: '/route', key: ['route'] })
   if (account.isManager)
     work.push({ label: 'Operations', icon: 'lucide-truck', route: '/ops', key: ['ops'] })
   return { items, work }

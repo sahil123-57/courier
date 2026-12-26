@@ -79,7 +79,7 @@ const sparkline = computed(() => ({
       <NumberCard title="Return shipments" :value="s?.return_shipments ?? null" :loading="loading" />
     </div>
 
-    <div class="h-80 rounded-lg border border-outline-gray-1 bg-surface-elevation-1 p-4">
+    <div class="h-80 rounded-5 border border-outline-gray-1 bg-surface-elevation-1 p-4">
         <BarChart
       title="Monthly booking trend"
       subtitle="Bookings created per month"
@@ -92,7 +92,7 @@ const sparkline = computed(() => ({
       </div>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div class="h-72 rounded-lg border border-outline-gray-1 bg-surface-elevation-1 p-4">
+      <div class="h-72 rounded-5 border border-outline-gray-1 bg-surface-elevation-1 p-4">
         <DonutChart
         title="Shipment status"
         subtitle="Current booking status"
@@ -103,7 +103,7 @@ const sparkline = computed(() => ({
         :loading="loading"
       />
       </div>
-      <div class="h-72 rounded-lg border border-outline-gray-1 bg-surface-elevation-1 p-4">
+      <div class="h-72 rounded-5 border border-outline-gray-1 bg-surface-elevation-1 p-4">
         <DonutChart
         title="Payment breakdown"
         subtitle="Payment status of bookings"
@@ -114,7 +114,7 @@ const sparkline = computed(() => ({
         :loading="loading"
       />
       </div>
-      <div class="h-72 rounded-lg border border-outline-gray-1 bg-surface-elevation-1 p-4">
+      <div class="h-72 rounded-5 border border-outline-gray-1 bg-surface-elevation-1 p-4">
         <BarChart
         title="Top routes"
         subtitle="Most frequent origin and destination pairs"
@@ -127,7 +127,7 @@ const sparkline = computed(() => ({
       />
       </div>
       <div class="grid grid-cols-1 gap-4">
-        <div class="h-36 rounded-lg border border-outline-gray-1 bg-surface-elevation-1 p-4">
+        <div class="h-36 rounded-5 border border-outline-gray-1 bg-surface-elevation-1 p-4">
           <PercentageBarChart
           title="Service mix"
           subtitle="Bookings by service level"

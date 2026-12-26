@@ -13,7 +13,8 @@
   "scanned_by",
   "scan_key",
   "proof",
-  "note"
+  "note",
+  "signature"
  ],
  "fields": [
   {
@@ -75,6 +76,11 @@
    "fieldtype": "Small Text",
    "label": "Note",
    "read_only": 1
+  },
+  {
+   "fieldname": "signature",
+   "label": "Signature",
+   "fieldtype": "Attach Image"
   }
  ],
  "index_web_pages_for_search": 1,

@@ -1,6 +1,6 @@
 import unittest
 
-from courier.calc import calc_amount, haversine_km, lane_type, nearest_hub
+from courier.calc import calc_amount, haversine_km, lane_type, nearest_hub, order_stops, unique_emails
 
 
 class TestLanes(unittest.TestCase):
@@ -54,3 +54,35 @@ class TestNearestHub(unittest.TestCase):
 
     def test_unknown_place_gives_none(self):
         self.assertIsNone(nearest_hub(None, self.HUBS))
+
+
+class TestRouteOrder(unittest.TestCase):
+    HUB = (18.52, 73.86)  # Pune
+
+    def test_visits_the_nearest_stop_first(self):
+        stops = [("far", (28.61, 77.21)), ("near", (19.07, 72.87)), ("mid", (23.02, 72.57))]
+        self.assertEqual([s[0] for s in order_stops(self.HUB, stops)], ["near", "mid", "far"])
+
+    def test_stops_without_coordinates_go_last(self):
+        stops = [("unknown", None), ("near", (19.07, 72.87))]
+        self.assertEqual([s[0] for s in order_stops(self.HUB, stops)], ["near", "unknown"])
+
+    def test_distances_are_from_the_previous_stop(self):
+        route = order_stops(self.HUB, [("a", (19.07, 72.87)), ("b", (19.07, 72.87))])
+        self.assertGreater(route[0][1], 100)
+        self.assertEqual(route[1][1], 0)
+
+    def test_no_stops_gives_empty_route(self):
+        self.assertEqual(order_stops(self.HUB, []), [])
+
+
+class TestEmails(unittest.TestCase):
+    def test_administrator_is_not_an_email(self):
+        self.assertEqual(unique_emails(["Administrator", "a@example.com"]), ["a@example.com"])
+
+    def test_repeats_and_blanks_are_removed(self):
+        self.assertEqual(unique_emails(["a@example.com", "A@example.com", "", None, "b@example.com"]),
+                         ["a@example.com", "b@example.com"])
+
+    def test_bad_addresses_are_dropped(self):
+        self.assertEqual(unique_emails(["no-at-sign", "x@y", "ok@example.com"]), ["ok@example.com"])
