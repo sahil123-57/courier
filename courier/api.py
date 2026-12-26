@@ -1,4 +1,6 @@
 import frappe
+
+from courier.calc import order_stops
 from datetime import datetime
 
 from courier import payment, pricing, scan
@@ -129,7 +131,6 @@ def create_booking(data):
 
 @frappe.whitelist()
 def confirm_payment(booking, order_id, payment_id, signature):
-    """Called by the browser after Razorpay checkout succeeds."""
     my_booking(booking)
     payment.confirm_checkout(order_id, payment_id, signature)
     return payment.process_payment(booking, sync=False)
@@ -137,7 +138,6 @@ def confirm_payment(booking, order_id, payment_id, signature):
 
 @frappe.whitelist()
 def resume_payment(booking):
-    """Open a new checkout for a booking that was created but not paid."""
     b = my_booking(booking)
     if b.payment_status != "Unpaid":
         frappe.throw("This booking is already paid")
@@ -147,7 +147,6 @@ def resume_payment(booking):
 
 @frappe.whitelist()
 def sync_payment(booking):
-    """The Sync payment button: ask Razorpay and confirm if the money arrived."""
     my_booking(booking)
     return payment.process_payment(booking)
 
@@ -197,7 +196,7 @@ def raise_return(name):
 
 
 @frappe.whitelist()
-def scan_booking(token, scan_type, proof=None):
+def scan_booking(token, scan_type, proof=None, signature=None):
     if "Delivery Agent" not in frappe.get_roles():
         frappe.throw("Only delivery agents can scan", frappe.PermissionError)
 
@@ -207,7 +206,46 @@ def scan_booking(token, scan_type, proof=None):
     if not agent:
         frappe.throw("You are not set up as an active delivery agent")
     agent_hub = agent.hub
-    return scan.process_scan(token, scan_type, hub=agent_hub, proof=proof)
+    return scan.process_scan(token, scan_type, hub=agent_hub, proof=proof, signature=signature)
+
+
+@frappe.whitelist()
+def my_route():
+    if "Delivery Agent" not in frappe.get_roles():
+        frappe.throw("Only delivery agents can use this", frappe.PermissionError)
+    agent = frappe.db.get_value("Delivery Agent", {"user": frappe.session.user, "active": 1}, ["hub"], as_dict=True)
+    if not agent:
+        frappe.throw("You are not set up as an active delivery agent")
+
+    hub_city = frappe.db.get_value("Hub", agent.hub, "city")
+    hub_country = frappe.db.get_value("City", {"city_name": hub_city}, "country")
+    start = pricing.city_point(hub_city, hub_country)
+
+    rows = frappe.get_all(
+        "Booking",
+        filters={"destination_hub": agent.hub, "status": ["in", ["Out for Delivery", "Return Out for Delivery"]]},
+        fields=["name", "recipient_name", "recipient_phone", "recipient_address", "destination_city", "destination_country"],
+    )
+    by_name = {r.name: r for r in rows}
+    points = {r.name: pricing.city_point(r.destination_city, r.destination_country) for r in rows}
+    ordered = order_stops(start, [(r.name, points[r.name]) for r in rows]) if start else [(r.name, 0) for r in rows]
+
+    stops = []
+    for number, (name, km) in enumerate(ordered, start=1):
+        r, point = by_name[name], points[name]
+        stops.append({
+            "order": number, "booking": name, "recipient": r.recipient_name, "phone": r.recipient_phone,
+            "address": r.recipient_address, "city": r.destination_city, "km": km,
+            "lat": point[0] if point else None, "lng": point[1] if point else None,
+        })
+
+    located = [s for s in stops if s["lat"] is not None][:9]
+    url = None
+    if start and located:
+        waypoints = "|".join(f"{s['lat']},{s['lng']}" for s in located[:-1])
+        url = (f"https://www.google.com/maps/dir/?api=1&origin={start[0]},{start[1]}"
+               f"&destination={located[-1]['lat']},{located[-1]['lng']}" + (f"&waypoints={waypoints}" if waypoints else ""))
+    return {"hub": agent.hub, "stops": stops, "total_km": round(sum(s["km"] for s in stops), 1), "maps_url": url}
 
 
 @frappe.whitelist()

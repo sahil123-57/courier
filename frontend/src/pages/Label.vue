@@ -68,9 +68,9 @@ const lines = (a: string[]) => a.slice(1).filter(Boolean).join(', ')
 
     <ErrorMessage v-if="error" :message="error" />
 
-    <div v-if="label" class="rounded-lg border border-outline-gray-3 bg-surface-elevation-1 p-6 text-ink-gray-9">
+    <div v-if="label" class="rounded-5 border border-outline-gray-3 bg-surface-elevation-1 p-6 text-ink-gray-9">
       <div class="flex items-center gap-3 border-b border-dashed border-outline-gray-3 pb-4">
-        <div class="flex size-8 items-center justify-center rounded-md bg-[#171717] text-white">
+        <div class="flex size-8 items-center justify-center rounded-4 bg-[#171717] text-white">
           <span class="lucide-package size-4" />
         </div>
         <span class="text-lg font-semibold">CourierFlow</span>

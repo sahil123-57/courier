@@ -10,6 +10,20 @@ from courier.scan import current_status, process_scan, start_return
 from courier.signing import make_token
 
 
+def use_test_secret(test):
+    settings = frappe.get_single("Courier Settings")
+    original = settings.get_password("signing_secret", raise_exception=False)
+    settings.signing_secret = "test-secret"
+    settings.save(ignore_permissions=True)
+
+    def restore():
+        again = frappe.get_single("Courier Settings")
+        again.signing_secret = original or ""
+        again.save(ignore_permissions=True)
+
+    test.addCleanup(restore)
+
+
 def make_hub(name, city):
     if not frappe.db.exists("Hub", name):
         frappe.get_doc({"doctype": "Hub", "hub_name": name, "city": city}).insert()
@@ -68,7 +82,7 @@ def walk_forward(booking):
 
 class TestScans(BaseTestCase):
     def setUp(self):
-        frappe.conf.courier_secret = "test-secret"
+        use_test_secret(self)
 
     def test_full_forward_flow(self):
         booking = make_booking()
@@ -159,7 +173,7 @@ class TestScans(BaseTestCase):
         self.assertRaises(frappe.ValidationError, start_return, booking.name, booking.owner)
 class TestExceptions(BaseTestCase):
     def setUp(self):
-        frappe.conf.courier_secret = "test-secret"
+        use_test_secret(self)
 
     def out_for_delivery_booking(self):
         booking = make_booking()
@@ -205,7 +219,7 @@ class TestExceptions(BaseTestCase):
 
 class TestProof(BaseTestCase):
     def setUp(self):
-        frappe.conf.courier_secret = "test-secret"
+        use_test_secret(self)
 
     def test_proof_is_kept_only_on_the_delivered_scan(self):
         booking = make_booking()
@@ -239,7 +253,7 @@ def make_user(email, role):
 
 class TestApiAccess(BaseTestCase):
     def setUp(self):
-        frappe.conf.courier_secret = "test-secret"
+        use_test_secret(self)
         self.owner = make_user("owner.test@example.com", "Courier Customer")
         self.other = make_user("other.test@example.com", "Courier Customer")
 
@@ -318,7 +332,7 @@ class TestApiAccess(BaseTestCase):
 
 class TestPaymentHook(BaseTestCase):
     def setUp(self):
-        frappe.conf.courier_secret = "test-secret"
+        use_test_secret(self)
 
     def new_order(self, booking, status="Pending"):
         return frappe.get_doc(

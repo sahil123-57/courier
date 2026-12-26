@@ -1,4 +1,3 @@
-
 import frappe
 
 from courier.scan import add_event, get_secret
@@ -10,11 +9,6 @@ def _field(meta, names):
 
 
 def razorpay_credentials():
-    """(key id, key secret) from Razorpay Settings.
-
-    Two apps can provide that DocType: one names the fields key_id and
-    key_secret, the other api_key and api_secret. Use whichever this site has.
-    """
     meta = frappe.get_meta("Razorpay Settings")
     key_field = _field(meta, ("key_id", "api_key"))
     secret_field = _field(meta, ("key_secret", "api_secret"))
@@ -65,7 +59,6 @@ def start_payment(booking):
 
 
 def confirm_checkout(order_id, payment_id, signature):
-    """The browser reports a finished checkout. Verify Razorpay's signature, then mark the order paid."""
     import razorpay
 
     try:
@@ -87,7 +80,6 @@ def confirm_checkout(order_id, payment_id, signature):
 
 
 def sync_order(order):
-    """Ask Razorpay whether this order has a captured payment."""
     payments = razorpay_client().order.payments(order.order_id).get("items", [])
     captured = next((p for p in payments if p.get("status") == "captured"), None)
     if captured:
@@ -97,17 +89,11 @@ def sync_order(order):
 
 
 def on_order_update(doc, method=None):
-    """Runs whenever a Razorpay Order is saved, for example by the webhook."""
     if doc.ref_dt == "Booking" and doc.status == "Paid":
         process_payment(doc.ref_dn, sync=False)
 
 
 def process_payment(booking_name, sync=True):
-    """The one place that confirms a payment.
-
-    The webhook, the checkout success handler and the Sync payment button all
-    call this. With sync=True it first asks Razorpay for the latest status.
-    """
     booking = frappe.get_doc("Booking", booking_name)
     if booking.payment_status in ("Paid", "Not Needed"):
         return {"success": True}

@@ -1,5 +1,7 @@
 import frappe
 
+from courier.calc import unique_emails
+
 MESSAGES = {
     "Booked & Paid": "Your booking is confirmed and paid.",
     "Picked Up": "Your parcel has been picked up.",
@@ -18,13 +20,7 @@ def on_scan_event(doc, method=None):
 
 
 def recipients_for(booking):
-    """The customer who booked, plus the sender and recipient emails if they gave them."""
-    found = [booking.owner, booking.get("sender_email"), booking.get("recipient_email")]
-    unique = []
-    for email in found:
-        if email and email not in unique and email != "Guest":
-            unique.append(email)
-    return unique
+    return unique_emails([booking.owner, booking.get("sender_email"), booking.get("recipient_email")])
 
 
 def send_email(event):
@@ -33,8 +29,11 @@ def send_email(event):
     hub = (ev.hub or "").replace(" Hub", "")
     line = MESSAGES.get(ev.status, "Your parcel is now: {status}.").format(hub=hub, status=ev.status)
     link = frappe.utils.get_url(f"/courier/track/{booking.name}")
+    recipients = recipients_for(booking)
+    if not recipients:
+        return
     frappe.sendmail(
-        recipients=recipients_for(booking),
+        recipients=recipients,
         subject=f"Booking {booking.name}: {ev.status}",
         message=f"<p>{line}</p><p>Booking {booking.name}, {booking.origin_city} to {booking.destination_city}.</p>"
                 f"<p><a href=\"{link}\">Track your parcel</a></p>",

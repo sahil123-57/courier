@@ -1,11 +1,3 @@
-"""Frappe already has a DocType called Country. Older versions of this app also
-used that name, so imported countries (named by ISO code, such as "IN") were
-mixed into Frappe's own table and broke `bench migrate`.
-
-Step 1 (before the schema sync): set our rows aside and remove them from Frappe's table.
-Step 2 (after the sync): put them in the new Courier Country table.
-"""
-
 import frappe
 
 BACKUP = "tabCourier Country Backup"

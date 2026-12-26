@@ -3,8 +3,10 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { Alert, Breadcrumbs, Button, call, FormControl, PageHeader, TabButtons, toast } from 'frappe-ui'
 import { Html5Qrcode } from 'html5-qrcode'
 import SectionCard from '../components/SectionCard.vue'
+import SignaturePad from '../components/SignaturePad.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { account } from '../lib/account'
+import { uploadFile } from '../lib/upload'
 import { errorMessage } from '../lib/utils'
 
 const scanTypes = [
@@ -16,6 +18,7 @@ const scanTypes = [
 const scanType = ref('pickup')
 const token = ref('')
 const proof = ref<File | null>(null)
+const pad = ref<InstanceType<typeof SignaturePad>>()
 const running = ref(false)
 const cameraError = ref('')
 const history = ref<{ booking: string; status: string; ok: boolean; note: string; at: string }[]>([])
@@ -25,17 +28,12 @@ let busy = false
 const allowed = computed(() => account.isAgent || account.isManager)
 
 async function uploadProof(): Promise<string | null> {
-  if (!proof.value) return null
-  const form = new FormData()
-  form.append('file', proof.value, proof.value.name)
-  form.append('is_private', '1')
-  const res = await fetch('/api/method/upload_file', {
-    method: 'POST',
-    headers: { 'X-Frappe-CSRF-Token': (window as any).csrf_token || '' },
-    body: form,
-  })
-  if (!res.ok) throw new Error('The delivery photo could not be uploaded.')
-  return (await res.json()).message.file_url
+  return proof.value ? uploadFile(proof.value, proof.value.name) : null
+}
+
+async function uploadSignature(): Promise<string | null> {
+  const blob = await pad.value?.toBlob()
+  return blob ? uploadFile(blob, 'signature.png') : null
 }
 
 async function handle(text: string) {
@@ -44,11 +42,21 @@ async function handle(text: string) {
   busy = true
   const at = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
   try {
-    const proofUrl = scanType.value === 'deliver' ? await uploadProof() : null
-    const r: any = await call('courier.api.scan_booking', { token: value, scan_type: scanType.value, proof: proofUrl })
+    const deliver = scanType.value === 'deliver'
+    const proofUrl = deliver ? await uploadProof() : null
+    const signatureUrl = deliver ? await uploadSignature() : null
+    const r: any = await call('courier.api.scan_booking', {
+      token: value,
+      scan_type: scanType.value,
+      proof: proofUrl,
+      signature: signatureUrl,
+    })
     history.value.unshift({ booking: r.booking, status: r.status, ok: true, at, note: r.duplicate ? 'Already scanned' : 'Scan accepted' })
     r.duplicate ? toast.info(`${r.booking} was already scanned`) : toast.success(`${r.booking}: ${r.status}`)
-    if (scanType.value === 'deliver') proof.value = null
+    if (deliver) {
+      proof.value = null
+      pad.value?.clear()
+    }
     token.value = ''
   } catch (e) {
     const note = errorMessage(e)
@@ -106,14 +114,16 @@ onBeforeUnmount(stop)
             type="file"
             accept="image/*"
             capture="environment"
-            class="block w-full text-p-base text-ink-gray-7 file:me-3 file:rounded file:border-0 file:bg-surface-gray-3 file:px-3 file:py-1.5 file:text-p-sm file:text-ink-gray-8"
+            class="block w-full text-p-base text-ink-gray-7 file:me-3 file:rounded-3 file:border-0 file:bg-surface-gray-3 file:px-3 file:py-1.5 file:text-p-sm file:text-ink-gray-8"
             @change="proof = ($event.target as HTMLInputElement).files?.[0] || null"
           />
+          <label class="mb-1 mt-4 block text-p-sm text-ink-gray-6">Recipient signature (optional)</label>
+          <SignaturePad ref="pad" />
         </div>
       </SectionCard>
 
       <SectionCard title="Camera">
-        <div id="qr-reader" class="overflow-hidden rounded-lg bg-surface-gray-2" :class="{ 'min-h-[260px]': running }" />
+        <div id="qr-reader" class="overflow-hidden rounded-5 bg-surface-gray-2" :class="{ 'min-h-[260px]': running }" />
         <div v-if="!running" class="flex flex-col items-center gap-3 py-8 text-center">
           <div class="rounded-full bg-surface-gray-2 p-3 text-ink-gray-5"><span class="lucide-scan-line size-6" /></div>
           <p class="text-p-base text-ink-gray-6">The camera starts when you tap the button.</p>

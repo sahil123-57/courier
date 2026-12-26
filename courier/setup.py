@@ -1,5 +1,3 @@
-"""Default data for a fresh site. Safe to run again: it only adds what is missing."""
-
 import json
 from pathlib import Path
 
@@ -7,6 +5,7 @@ import frappe
 from frappe.utils import now_datetime
 
 from courier.import_locations import make_name
+from courier.scan import get_secret
 
 ROLES = ["Courier Manager", "Delivery Agent", "Courier Customer"]
 
@@ -43,10 +42,42 @@ DEMO_CITIES = [
 
 def seed():
     create_roles()
+    get_secret()
+    configure_email()
     seed_pricing()
     seed_locations()
     seed_demo_hubs()
     frappe.db.set_single_value("Website Settings", "disable_signup", 0)
+
+
+def configure_email():
+    user = frappe.conf.get("courier_gmail_user")
+    password = frappe.conf.get("courier_gmail_password")
+    if not (user and password):
+        return
+
+    name = "Courier Gmail"
+    account = frappe.get_doc("Email Account", name) if frappe.db.exists("Email Account", name) else frappe.new_doc("Email Account")
+    account.update({
+        "email_account_name": name,
+        "email_id": user,
+        "login_id": user,
+        "password": password,
+        "service": "GMail",
+        "smtp_server": "smtp.gmail.com",
+        "smtp_port": 587,
+        "use_tls": 1,
+        "use_ssl_for_outgoing": 0,
+        "enable_outgoing": 1,
+        "default_outgoing": 1,
+        "enable_incoming": 0,
+    })
+    try:
+        account.save(ignore_permissions=True)
+        frappe.db.commit()
+    except Exception:
+        frappe.log_error(title="Courier: could not set up the Gmail account")
+        raise
 
 
 def create_roles():
@@ -81,7 +112,6 @@ def seed_pricing():
 
 
 def seed_locations():
-    """Adds any missing countries and states. Each is checked on its own."""
     data = json.loads((Path(__file__).parent / "data" / "locations.json").read_text(encoding="utf-8"))
     now, owner = now_datetime(), "Administrator"
     common = [owner, now, now, owner, 0, 0]
