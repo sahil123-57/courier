@@ -85,7 +85,7 @@ flowchart LR
 - A parcel cannot be picked up until payment is confirmed
 - A returned parcel is a new booking with the hubs swapped
 
-## Known limits
+Production build:
 
 - The camera needs `localhost` or HTTPS
 - The Razorpay webhook needs a public address. On a local machine, use the Sync payment button
