@@ -3,4 +3,5 @@ courier.patches.set_aside_country_rows
 
 [post_model_sync]
 courier.patches.restore_country_rows
+courier.patches.set_hub_country
 courier.patches.seed_defaults

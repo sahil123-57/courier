@@ -138,4 +138,4 @@ def seed_demo_hubs():
         if not frappe.db.exists("City", {"city_name": city, "country": "IN"}):
             frappe.get_doc({"doctype": "City", "city_name": city, "state": state, "country": "IN",
                             "latitude": lat, "longitude": lng, "active": 1}).insert(ignore_permissions=True)
-        frappe.get_doc({"doctype": "Hub", "hub_name": f"{city} Hub", "city": city, "active": 1}).insert(ignore_permissions=True)
+        frappe.get_doc({"doctype": "Hub", "hub_name": f"{city} Hub", "city": city, "country": "IN", "active": 1}).insert(ignore_permissions=True)

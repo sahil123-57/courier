@@ -102,7 +102,7 @@ def hub_for_city(city, state=None, country=None):
     if hub:
         return hub
 
-    hubs = frappe.get_all("Hub", filters={"active": 1}, fields=["name", "city"], order_by="name asc")
+    hubs = frappe.get_all("Hub", filters={"active": 1}, fields=["name", "city", "country"], order_by="name asc")
     if not hubs:
         frappe.throw("No delivery hub has been set up yet. Please contact support.")
 
@@ -111,7 +111,10 @@ def hub_for_city(city, state=None, country=None):
 
     places = []
     for row in hubs:
-        info = frappe.db.get_value("City", {"city_name": row.city}, ["state", "country", "latitude", "longitude"], as_dict=True)
+        match = {"city_name": row.city}
+        if row.country:
+            match["country"] = row.country
+        info = frappe.db.get_value("City", match, ["state", "country", "latitude", "longitude"], as_dict=True)
         places.append({
             "name": row.name,
             "state": info.state if info else None,

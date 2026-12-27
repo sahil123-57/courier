@@ -10,3 +10,4 @@ node_modules/
 *.log
 courier/public/frontend/
 courier/www/courier.html
+courier/public/*
