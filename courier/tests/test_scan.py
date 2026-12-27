@@ -229,12 +229,12 @@ class TestProof(BaseTestCase):
         process_scan(token, "hub_out", "Delhi Hub")
         process_scan(token, "hub_in", "Pune Hub")
         process_scan(token, "hub_out", "Pune Hub")
-        process_scan(token, "deliver", None, "/private/files/proof.jpg")
+        process_scan(token, "deliver", None, "https://example.com/proof.jpg")
 
         events = frappe.get_all("Scan Event", {"booking": booking.name}, ["status", "proof"])
         proofs = {e.status: e.proof for e in events}
         self.assertFalse(proofs["Picked Up"])
-        self.assertEqual(proofs["Delivered"], "/private/files/proof.jpg")
+        self.assertEqual(proofs["Delivered"], "https://example.com/proof.jpg")
 
 
 def make_user(email, role):
